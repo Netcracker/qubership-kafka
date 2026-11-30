@@ -1,0 +1,24 @@
+global:
+  tls:
+    enabled: true
+  secrets:
+    kafka:
+      adminUsername: admin
+      adminPassword: admin
+      clientUsername: client
+      clientPassword: client
+kafka:
+  disruptionBudget:
+    enabled: true
+  storage:
+    className:
+      - standard
+  createExternalServices: true
+  externalHostNames:
+    - kafka-1.example.com
+    - kafka-2.example.com
+    - kafka-3.example.com
+  externalPorts:
+    - 31001
+    - 31002
+    - 31003
