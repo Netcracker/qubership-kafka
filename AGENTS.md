@@ -81,6 +81,11 @@ All changes MUST be backward compatible.
   annotations, images and security contexts.
 - Every changes must be tested with `helm template`.
 
+## Helm Chart Checks
+
+When changing the Helm charts or their values profiles, or reproducing a failed
+Helm lint or Helm template check — apply the `validate-helm-chart` skill.
+
 ## Dev-Kit (Operator Code Generation)
 
 Use the dev-kit when `operator-sdk` is not installed locally. It runs
