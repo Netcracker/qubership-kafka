@@ -323,7 +323,7 @@
           "type": "string",
           "enum": ["prometheus", "influxdb"],
           "default": "prometheus",
-          "description": "Monitoring output plugin type."
+          "description": "Accepted values are prometheus and influxdb. influxdb is ignored; metrics are exposed for Prometheus."
         },
         "installDashboard": {
           "type": "boolean",
@@ -342,11 +342,11 @@
         },
         "smDbHost": {
           "type": ["string", "null"],
-          "description": "Host of the System Monitoring database. Required when monitoringType is influxdb."
+          "description": "Accepted and ignored. Formerly the System Monitoring database host for InfluxDB."
         },
         "smDbName": {
           "type": ["string", "null"],
-          "description": "Name of the System Monitoring database. Required when monitoringType is influxdb."
+          "description": "Accepted and ignored. Formerly the System Monitoring database name for InfluxDB."
         },
         "cloudIntegrationEnabled": {
           "type": "boolean",
@@ -705,12 +705,12 @@
                 "smDbUsername": {
                   "type": "string",
                   "default": "",
-                  "description": "System Monitoring database username."
+                  "description": "Accepted and ignored. Formerly the System Monitoring database username."
                 },
                 "smDbPassword": {
                   "type": "string",
                   "default": "",
-                  "description": "System Monitoring database password."
+                  "description": "Accepted and ignored. Formerly the System Monitoring database password."
                 }
               }
             },
