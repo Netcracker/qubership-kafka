@@ -51,7 +51,7 @@ concurrency:
 
 jobs:
   multiplatform_build:
-    uses: Netcracker/qubership-core-infra/.github/workflows/docker-build-images.yml@docker-build-workflow
+    uses: Netcracker/platform-ci-toolkit/.github/workflows/docker-buildx.yml@f6faadd4c83208d3b8ce442ef8117af0a5269387 # main
     permissions:
       contents: read
       packages: write
