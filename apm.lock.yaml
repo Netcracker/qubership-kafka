@@ -1,5 +1,9 @@
 lockfile_version: '1'
-apm_version: 0.35.0
+apm_version: 0.39.1
+manifest_targets:
+- claude
+- copilot
+- cursor
 dependencies:
 - repo_url: _local/troubleshoot-kafka
   name: troubleshoot-kafka
@@ -27,6 +31,32 @@ dependencies:
   local_path: ./agent-packages/troubleshoot-kafka/
   content_hash: sha256:9a24f6737ccc26def00251276ac22781551199847c7bc94784f0ba9ddd101d8a
   is_dev: true
+- repo_url: _local/validate-helm-chart
+  name: validate-helm-chart
+  version: 1.0.0
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/validate-helm-chart
+  - .agents/skills/validate-helm-chart/SKILL.md
+  - .claude/rules/validate-helm-chart.md
+  - .claude/skills/validate-helm-chart
+  - .claude/skills/validate-helm-chart/SKILL.md
+  - .cursor/rules/validate-helm-chart.mdc
+  - .github/instructions/validate-helm-chart.instructions.md
+  deployed_file_hashes:
+    .agents/skills/validate-helm-chart/SKILL.md: sha256:948ce028dbb08a2e1fe7a4e58ef8b2b5ec76d426be3c1836df7475713c0a79b0
+    .claude/rules/validate-helm-chart.md: sha256:1fb3c08b8351ac0947d6a835b7c72ae1e20df61821afd956272f47e07451a922
+    .claude/skills/validate-helm-chart/SKILL.md: sha256:948ce028dbb08a2e1fe7a4e58ef8b2b5ec76d426be3c1836df7475713c0a79b0
+    .cursor/rules/validate-helm-chart.mdc: sha256:dece1c3d215f5f17dc8c9878c10d06c7017de87bfa76a204a6a5531a81b65d72
+    .github/instructions/validate-helm-chart.instructions.md: sha256:850185e610bf08fda08da1566c839cb918fd9809b99e25149d00378301f24413
+  source: local
+  local_path: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:678c350ce18a8a041a775bffc566ebf8659a115e140458e080c851b12159ff88
+  is_dev: true
+  package_targets:
+  - claude
+  - copilot
+  - cursor
 deployments:
 - kind: project-relative
   target: claude
@@ -37,6 +67,15 @@ deployments:
   - ./agent-packages/troubleshoot-kafka/
   active_owner: ./agent-packages/troubleshoot-kafka/
   content_hash: sha256:2fdc3620ca0501036868203b3b522d5dd7e2398554165d3fcb2ba155cadc68b6
+- kind: project-relative
+  target: claude
+  value: .claude/rules/validate-helm-chart.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:1fb3c08b8351ac0947d6a835b7c72ae1e20df61821afd956272f47e07451a922
 - kind: project-relative
   target: claude
   value: .claude/skills/troubleshoot-kafka
@@ -64,6 +103,24 @@ deployments:
   - ./agent-packages/troubleshoot-kafka/
   active_owner: ./agent-packages/troubleshoot-kafka/
   content_hash: sha256:2928f03104317febfefe57d9cdc8ca2be3d5db9daf642f5fc2f6d8984d3408e5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/validate-helm-chart
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/validate-helm-chart/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:948ce028dbb08a2e1fe7a4e58ef8b2b5ec76d426be3c1836df7475713c0a79b0
 - kind: project-relative
   target: copilot
   value: .agents/skills/troubleshoot-kafka
@@ -93,6 +150,24 @@ deployments:
   content_hash: sha256:2928f03104317febfefe57d9cdc8ca2be3d5db9daf642f5fc2f6d8984d3408e5
 - kind: project-relative
   target: copilot
+  value: .agents/skills/validate-helm-chart
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/validate-helm-chart/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:948ce028dbb08a2e1fe7a4e58ef8b2b5ec76d426be3c1836df7475713c0a79b0
+- kind: project-relative
+  target: copilot
   value: .github/instructions/troubleshoot-kafka.instructions.md
   runtime: null
   scope: project
@@ -100,6 +175,15 @@ deployments:
   - ./agent-packages/troubleshoot-kafka/
   active_owner: ./agent-packages/troubleshoot-kafka/
   content_hash: sha256:7a505375323252627d4013ef2e807d5041edff8f25b9c5c5e0957e8793e771c2
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/validate-helm-chart.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:850185e610bf08fda08da1566c839cb918fd9809b99e25149d00378301f24413
 - kind: project-relative
   target: cursor
   value: .cursor/rules/troubleshoot-kafka.mdc
@@ -109,3 +193,12 @@ deployments:
   - ./agent-packages/troubleshoot-kafka/
   active_owner: ./agent-packages/troubleshoot-kafka/
   content_hash: sha256:6f945ab6e0325551fbb0a42c71069e9b7dd2ed7114098e0b7aaeb194047628d8
+- kind: project-relative
+  target: cursor
+  value: .cursor/rules/validate-helm-chart.mdc
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/validate-helm-chart/
+  active_owner: ./agent-packages/validate-helm-chart/
+  content_hash: sha256:dece1c3d215f5f17dc8c9878c10d06c7017de87bfa76a204a6a5531a81b65d72

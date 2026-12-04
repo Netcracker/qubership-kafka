@@ -13,3 +13,4 @@ scripts: {}
 devDependencies:
   apm:
     - ./agent-packages/troubleshoot-kafka/
+    - ./agent-packages/validate-helm-chart/

@@ -1,0 +1,69 @@
+---
+name: "Pre-check: Helm Template"
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "operator/charts/**"
+      - ".github/workflows/helm-template-checker.yaml"
+
+env:
+  CHARTS_DIR: operator/charts/helm
+
+jobs:
+  discover-profiles:
+    name: Discover values profiles
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: List values profiles
+        id: list
+        run: |
+          # Every *.yaml / *.yml file in <chart>/values-profiles/ is a profile.
+          # %P prints the path relative to CHARTS_DIR: <chart>/values-profiles/<file>.
+          targets=$(find "${CHARTS_DIR}" -mindepth 3 -maxdepth 3 -type f \
+              -path '*/values-profiles/*' \( -name '*.yaml' -o -name '*.yml' \) -printf '%P\n' \
+            | sort \
+            | jq -R -s -c 'split("\n")
+                | map(select(length > 0) | split("/") | {chart: .[0], profile: .[2]})')
+
+          echo "Found profiles: ${targets}"
+          echo "targets=${targets}" >> "${GITHUB_OUTPUT}"
+
+  helm-template:
+    name: Helm Template (${{ matrix.target.chart }}, ${{ matrix.target.profile }})
+    needs: discover-profiles
+    # An empty matrix is an error in GitHub Actions, so skip when there are no profiles.
+    if: needs.discover-profiles.outputs.targets != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      # Render every profile even if one fails, so all failures are visible.
+      # Any failed profile still fails the pipeline.
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.discover-profiles.outputs.targets) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Run helm template
+        env:
+          CHART: ${{ matrix.target.chart }}
+          PROFILE: ${{ matrix.target.profile }}
+        run: |
+          helm template "${CHART}" "${CHARTS_DIR}/${CHART}" \
+            -f "${CHARTS_DIR}/${CHART}/values-profiles/${PROFILE}" \
+            --api-versions gateway.networking.k8s.io/v1 \
+            > /dev/null
