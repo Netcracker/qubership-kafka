@@ -1,11 +1,11 @@
 version: '2'
 services:
   zookeeper:
-    image: ghcr.io/netcracker/qubership-docker-zookeeper:main
+    image: ghcr.io/netcracker/qubership-docker-zookeeper:main@sha256:65304364a5510289827b8a3d9929dd4f2532d306a7c5d914c72f81f050572c69
     ports:
       - 2181:2181
   kafka:
-    image: ghcr.io/netcracker/qubership-docker-kafka:main
+    image: ghcr.io/netcracker/qubership-docker-kafka:main@sha256:fe0fb45dacfb42d6165cd50c811f57c18eb791fd44404a5b9c98a4ff1c3f1271
     ports:
       - 9094:9094
     links:
@@ -22,7 +22,7 @@ services:
       - EXTERNAL_PORT=9094
       - CONF_KAFKA_MIN_INSYNC_REPLICAS=1
   akhq:
-    image: ghcr.io/netcracker/qubership-docker-akhq:main
+    image: ghcr.io/netcracker/qubership-docker-akhq:main@sha256:0817038ad0b38fa18f6dc7495ccba33f0d6a071e761a4adf0e99a3fb7924f30f
     ports:
       - 8080:8080
     links:
