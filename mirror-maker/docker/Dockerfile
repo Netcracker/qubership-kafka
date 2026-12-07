@@ -1,6 +1,44 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base images
+# resolve through the Docker daemon registry mirror and stay literal here.
+# The Apache Kafka distribution is already a build argument (KAFKA_DISTRO_URL),
+# so only apk and Maven need overrides.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
+#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg MAVEN_REPO_URL=<mirror>/maven-public \
+#     --build-arg KAFKA_DISTRO_URL=<mirror>/kafka/kafka_2.13-4.3.1.tgz \
+#     -t qubership-docker-kafka-mirror-maker .
+ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG MAVEN_REPO_URL=https://repo1.maven.org/maven2
+
 FROM amazoncorretto:17.0.20-alpine3.24 AS builder
 
-RUN apk add --no-cache maven git
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
+ARG MAVEN_REPO_URL
+
+RUN set -x \
+    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
+    && apk add --no-cache maven git
+
+# Resolve Maven plugins and dependencies from the internal mirror. The default is
+# Maven Central, which is where the build resolved them from before.
+RUN set -eux; \
+    mkdir -p /root/.m2; \
+    printf '%s\n' \
+      '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">' \
+      '  <mirrors>' \
+      '    <mirror>' \
+      '      <id>internal-mirror</id>' \
+      '      <mirrorOf>*</mirrorOf>' \
+      "      <url>${MAVEN_REPO_URL}</url>" \
+      '    </mirror>' \
+      '  </mirrors>' \
+      '</settings>' > /root/.m2/settings.xml
 
 WORKDIR /build
 
@@ -12,6 +50,10 @@ RUN mvn clean package
 
 FROM eclipse-temurin:21-jdk-alpine-3.24
 
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
+ARG MAVEN_REPO_URL
+
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_DATA_DIRS=/var/opt/kafka/data \
     KAFKA_LOG_DIRS=/opt/kafka/logs \
@@ -20,6 +62,7 @@ ENV KAFKA_HOME=/opt/kafka \
 
 # Install misc tools
 RUN set -x \
+    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --update --no-cache \
         bash \
         shadow \
@@ -107,7 +150,7 @@ RUN set -x \
         --no-check-certificate \
         -nv \
         -O ${KAFKA_HOME}/libs/mirror-maker-2-extensions-1.2.0.jar \
-        "https://repo1.maven.org/maven2/io/strimzi/mirror-maker-2-extensions/1.2.0/mirror-maker-2-extensions-1.2.0.jar"
+        "${MAVEN_REPO_URL}/io/strimzi/mirror-maker-2-extensions/1.2.0/mirror-maker-2-extensions-1.2.0.jar"
 
 # Copy kafka mirror maker extension
 COPY --from=builder /build/target/kafka-mm2-extension-*.jar ${KAFKA_HOME}/libs

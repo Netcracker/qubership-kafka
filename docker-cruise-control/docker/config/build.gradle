@@ -62,7 +62,10 @@ project.ext {
 allprojects {
 
   repositories {
-    mavenCentral()
+    // Internal Maven mirror. Defaults to Maven Central.
+    maven {
+      url System.getenv('MAVEN_REPO_URL') ?: 'https://repo1.maven.org/maven2'
+    }
   }
 
   apply plugin: 'com.github.ben-manes.versions'

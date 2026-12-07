@@ -1,4 +1,33 @@
+# Registry and mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base images
+# resolve through the Docker daemon registry mirror and stay literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
+#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg GOPROXY=<mirror>/api/go \
+#     --build-arg GOSUMDB=off \
+#     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
+#     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
+#     -t qubership-kafka-monitoring .
+ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG PIP_EXTRA_INDEX_URL
+ARG PIP_TRUSTED_HOST
+
 FROM golang:1.27.2-alpine3.24 as builder
+
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
+ARG GOPROXY
+ARG GOSUMDB
+
+ENV GOPROXY=${GOPROXY} \
+    GOSUMDB=${GOSUMDB}
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
@@ -13,6 +42,7 @@ COPY main.go main.go
 
 # Install misc tools
 RUN set -x \
+    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --update --no-cache \
         gcc \
         musl-dev
@@ -23,6 +53,16 @@ RUN set -x \
 RUN GOOS=linux GOARCH=amd64 GO111MODULE=on go build -tags musl -a -o additional-metrics main.go
 
 FROM telegraf:1.40.2-alpine
+
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
+ARG PIP_INDEX_URL
+ARG PIP_EXTRA_INDEX_URL
+ARG PIP_TRUSTED_HOST
+
+ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
+    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
+    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
 
 ENV KAFKA_MONITORING_HOME=/opt/kafka-monitoring \
     KAFKA_CTL_CONFIG=/tmp/monitoring/kafkactl.yml \
@@ -43,8 +83,7 @@ RUN chmod +x /docker-entrypoint.sh
 
 
 # Set the Alpine version to 3.24
-RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/main" > /etc/apk/repositories && \
-    echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /etc/apk/repositories
+RUN printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories
 
 
 RUN set -x \

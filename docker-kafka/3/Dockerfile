@@ -1,4 +1,28 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base image
+# resolves through the Docker daemon registry mirror and stays literal here.
+# The Apache Kafka distribution is already a build argument (KAFKA_DISTRO_URL),
+# so only apk, Maven and JFrog need overrides.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
+#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg MAVEN_REPO_URL=<mirror>/maven-public \
+#     --build-arg LINKEDIN_ARTIFACTORY_URL=<mirror>/linkedin-artifactory \
+#     --build-arg KAFKA_DISTRO_URL=<mirror>/kafka/kafka_2.12-3.9.2.tgz \
+#     -t qubership-docker-kafka-3 .
+ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG MAVEN_REPO_URL=https://repo1.maven.org/maven2
+ARG LINKEDIN_ARTIFACTORY_URL=https://linkedin.jfrog.io/artifactory
+
 FROM eclipse-temurin:21-jdk-alpine-3.24
+
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
+ARG MAVEN_REPO_URL
+ARG LINKEDIN_ARTIFACTORY_URL
 
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_DATA_DIRS=/var/opt/kafka/data \
@@ -11,6 +35,7 @@ WORKDIR /
 
 # Install misc tools
 RUN set -x \
+    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --update --no-cache \
         bash \
         shadow \
@@ -88,7 +113,7 @@ RUN set -x \
     && wget \
         -nv \
         -O ${KAFKA_HOME}/libs/cruise-control-metrics-reporter-${CC_VERSION}.jar \
-        "https://linkedin.jfrog.io/artifactory/cruise-control/com/linkedin/cruisecontrol/cruise-control-metrics-reporter/${CC_VERSION}/cruise-control-metrics-reporter-${CC_VERSION}.jar"
+        "${LINKEDIN_ARTIFACTORY_URL}/cruise-control/com/linkedin/cruisecontrol/cruise-control-metrics-reporter/${CC_VERSION}/cruise-control-metrics-reporter-${CC_VERSION}.jar"
 
 ARG PROMETHEUS_JMX_EXPORTER_VERSION="1.1.0"
 # Download jmx_prometheus_javaagent
@@ -106,39 +131,39 @@ ARG KAFKA_SECURITY_OAUTH_VERSION="0.11.0-3.9.1"
 # Download OAuth2 dependencies
 RUN set -x \
     && wget -nv -O ${KAFKA_HOME}/libs/jersey-media-json-jackson-${JERSEY_VERSION}.jar \
-        "https://repo1.maven.org/maven2/org/glassfish/jersey/media/jersey-media-json-jackson/${JERSEY_VERSION}/jersey-media-json-jackson-${JERSEY_VERSION}.jar" \
+        "${MAVEN_REPO_URL}/org/glassfish/jersey/media/jersey-media-json-jackson/${JERSEY_VERSION}/jersey-media-json-jackson-${JERSEY_VERSION}.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/jersey-entity-filtering-${JERSEY_VERSION}.jar \
-        "https://repo1.maven.org/maven2/org/glassfish/jersey/ext/jersey-entity-filtering/${JERSEY_VERSION}/jersey-entity-filtering-${JERSEY_VERSION}.jar" \
+        "${MAVEN_REPO_URL}/org/glassfish/jersey/ext/jersey-entity-filtering/${JERSEY_VERSION}/jersey-entity-filtering-${JERSEY_VERSION}.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/nimbus-jose-jwt-9.37.3.jar \
-        "https://repo1.maven.org/maven2/com/nimbusds/nimbus-jose-jwt/9.37.3/nimbus-jose-jwt-9.37.3.jar" \
+        "${MAVEN_REPO_URL}/com/nimbusds/nimbus-jose-jwt/9.37.3/nimbus-jose-jwt-9.37.3.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/jcip-annotations-1.0-1.jar \
-        "https://repo1.maven.org/maven2/net/jcip/jcip-annotations/1.0/jcip-annotations-1.0.jar" \
+        "${MAVEN_REPO_URL}/net/jcip/jcip-annotations/1.0/jcip-annotations-1.0.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/json-smart-2.4.11.jar \
-        "https://repo1.maven.org/maven2/net/minidev/json-smart/2.4.11/json-smart-2.4.11.jar" \
+        "${MAVEN_REPO_URL}/net/minidev/json-smart/2.4.11/json-smart-2.4.11.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/accessors-smart-2.4.11.jar \
-        "https://repo1.maven.org/maven2/net/minidev/accessors-smart/2.4.11/accessors-smart-2.4.11.jar" \
+        "${MAVEN_REPO_URL}/net/minidev/accessors-smart/2.4.11/accessors-smart-2.4.11.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/asm-9.1.jar \
-        "https://repo1.maven.org/maven2/org/ow2/asm/asm/9.1/asm-9.1.jar" \
+        "${MAVEN_REPO_URL}/org/ow2/asm/asm/9.1/asm-9.1.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/jaxb-core-${JAXB_VERSION}.jar \
-        "https://repo1.maven.org/maven2/com/sun/xml/bind/jaxb-core/${JAXB_VERSION}/jaxb-core-${JAXB_VERSION}.jar" \
+        "${MAVEN_REPO_URL}/com/sun/xml/bind/jaxb-core/${JAXB_VERSION}/jaxb-core-${JAXB_VERSION}.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/jaxb-impl-${JAXB_VERSION}.jar \
-        "https://repo1.maven.org/maven2/com/sun/xml/bind/jaxb-impl/${JAXB_VERSION}/jaxb-impl-${JAXB_VERSION}.jar" \
+        "${MAVEN_REPO_URL}/com/sun/xml/bind/jaxb-impl/${JAXB_VERSION}/jaxb-impl-${JAXB_VERSION}.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/guava-32.0.1-jre.jar \
-        "https://repo1.maven.org/maven2/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.jar"
+        "${MAVEN_REPO_URL}/com/google/guava/guava/32.0.1-jre/guava-32.0.1-jre.jar"
 
 RUN rm -f ${KAFKA_HOME}/libs/commons-beanutils-1.9.4.jar \
     && wget -nv -O ${KAFKA_HOME}/libs/commons-beanutils-1.11.0.jar \
-       "https://repo1.maven.org/maven2/commons-beanutils/commons-beanutils/1.11.0/commons-beanutils-1.11.0.jar"
+       "${MAVEN_REPO_URL}/commons-beanutils/commons-beanutils/1.11.0/commons-beanutils-1.11.0.jar"
 
 RUN rm -f ${KAFKA_HOME}/libs/jose4j-0.9.4.jar \
     && wget -nv -O ${KAFKA_HOME}/libs/jose4j-0.9.6.jar \
-       "https://repo1.maven.org/maven2/org/bitbucket/b_c/jose4j/0.9.6/jose4j-0.9.6.jar" \
+       "${MAVEN_REPO_URL}/org/bitbucket/b_c/jose4j/0.9.6/jose4j-0.9.6.jar" \
     && rm -f ${KAFKA_HOME}/libs/commons-lang3-3.12.0.jar \
     && wget -nv -O ${KAFKA_HOME}/libs/commons-lang3-3.18.0.jar \
-       "https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar" \
+       "${MAVEN_REPO_URL}/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar" \
     && rm -f ${KAFKA_HOME}/libs/nimbus-jose-jwt-9.37.3.jar \
     && wget -nv -O ${KAFKA_HOME}/libs/nimbus-jose-jwt-9.37.4.jar \
-       "https://repo1.maven.org/maven2/com/nimbusds/nimbus-jose-jwt/9.37.4/nimbus-jose-jwt-9.37.4.jar"
+       "${MAVEN_REPO_URL}/com/nimbusds/nimbus-jose-jwt/9.37.4/nimbus-jose-jwt-9.37.4.jar"
 
 ARG NETTY_VER=4.1.125.Final
 RUN set -eux; \
@@ -156,7 +181,7 @@ RUN set -eux; \
     netty-transport-native-unix-common \
   ; do \
     curl -fL -o "${a}-${NETTY_VER}.jar" \
-      "https://repo1.maven.org/maven2/io/netty/${a}/${NETTY_VER}/${a}-${NETTY_VER}.jar"; \
+      "${MAVEN_REPO_URL}/io/netty/${a}/${NETTY_VER}/${a}-${NETTY_VER}.jar"; \
   done; \
   rm -f netty-*-4.1.119.Final.jar;
 
@@ -164,9 +189,9 @@ RUN set -eux; \
 # Kafka Security OAuth dependencies
 RUN set -x \
     && wget -nv -O ${KAFKA_HOME}/libs/kafka-security-oauth-server-${KAFKA_SECURITY_OAUTH_VERSION}.jar \
-        "https://repo1.maven.org/maven2/org/qubership/kafka-security/kafka-security-oauth-server/${KAFKA_SECURITY_OAUTH_VERSION}/kafka-security-oauth-server-${KAFKA_SECURITY_OAUTH_VERSION}.jar" \
+        "${MAVEN_REPO_URL}/org/qubership/kafka-security/kafka-security-oauth-server/${KAFKA_SECURITY_OAUTH_VERSION}/kafka-security-oauth-server-${KAFKA_SECURITY_OAUTH_VERSION}.jar" \
     && wget -nv -O ${KAFKA_HOME}/libs/kafka-security-oauth-client-${KAFKA_SECURITY_OAUTH_VERSION}.jar \
-        "https://repo1.maven.org/maven2/org/qubership/kafka-security/kafka-security-oauth-client/${KAFKA_SECURITY_OAUTH_VERSION}/kafka-security-oauth-client-${KAFKA_SECURITY_OAUTH_VERSION}.jar"
+        "${MAVEN_REPO_URL}/org/qubership/kafka-security/kafka-security-oauth-client/${KAFKA_SECURITY_OAUTH_VERSION}/kafka-security-oauth-client-${KAFKA_SECURITY_OAUTH_VERSION}.jar"
 
 # Copy config and script files
 COPY docker/config/ ${KAFKA_HOME}/config/

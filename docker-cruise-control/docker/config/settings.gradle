@@ -3,10 +3,20 @@
  */
 import org.gradle.util.GradleVersion
 
+pluginManagement {
+  repositories {
+    maven {
+      // Internal Gradle plugin mirror. Defaults to the public plugin portal.
+      url System.getenv('GRADLE_PLUGIN_PORTAL_URL') ?: 'https://plugins.gradle.org/m2/'
+    }
+    gradlePluginPortal()
+  }
+}
+
 buildscript {
   repositories {
     maven {
-      url 'https://plugins.gradle.org/m2/'
+      url System.getenv('GRADLE_PLUGIN_PORTAL_URL') ?: 'https://plugins.gradle.org/m2/'
     }
   }
   dependencies {

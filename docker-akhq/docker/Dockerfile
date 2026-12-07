@@ -1,4 +1,19 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base image
+# resolves through the Docker daemon registry mirror and stays literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
+#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     -t qubership-docker-akhq .
+ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+
 FROM eclipse-temurin:25-jdk-alpine-3.24
+
+ARG APK_MAIN_REPO
+ARG APK_COMMUNITY_REPO
 
 USER 0:0
 
@@ -14,6 +29,7 @@ COPY docker/app ${AKHQ_HOME}
 
 # Install misc tools
 RUN set -x \
+    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --upgrade --no-cache \
         netcat-openbsd \
         rsync \
