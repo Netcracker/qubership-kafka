@@ -193,20 +193,6 @@ Provider used to generate TLS certificates
 {{- end -}}
 
 {{/*
-Configure Kafka monitoring type
-*/}}
-{{- define "monitoring.type" -}}
-{{- coalesce .Values.monitoring.monitoringType .Values.global.monitoringType "prometheus" -}}
-{{- end -}}
-
-{{/*
-Configure Kafka Mirror Maker monitoring type
-*/}}
-{{- define "mirrorMakerMonitoring.type" -}}
-{{- coalesce .Values.mirrorMakerMonitoring.monitoringType .Values.global.monitoringType "prometheus" -}}
-{{- end -}}
-
-{{/*
 Configure Kafka Mirror Maker monitoring Prometheus URLs.
 */}}
 {{- define "mirrorMakerMonitoring.prometheusURLs" -}}
@@ -1026,7 +1012,7 @@ checksum/backup-daemon-secret: {{ include (print $.Template.BasePath "/backup-da
 {{- if and .Values.backupDaemon.s3.enabled }}
 checksum/backup-daemon-s3-secret: {{ include (print $.Template.BasePath "/backup-daemon/backup-daemon-s3-secret.yaml") . | sha256sum }}
 {{- end }}
-{{- if or (and (eq .Values.global.monitoringType "prometheus") .Values.monitoring.install) .Values.integrationTests.identityProviderUrl (and (eq .Values.global.monitoringType "influxdb") .Values.monitoring.install) }}
+{{- if or .Values.monitoring.install .Values.integrationTests.identityProviderUrl }}
 checksum/integration-tests-secret: {{ include (print $.Template.BasePath "/integration_tests/secret.yaml") . | sha256sum }}
 {{- end }}
 {{- if .Values.integrationTests.atpReport.enabled }}
@@ -1084,6 +1070,21 @@ checksum/integration-tests-atp-storage-secret: {{ include (print $.Template.Base
   {{- else -}}
     {{- and (ne .Values.backupDaemon.storageClass "") (ne .Values.backupDaemon.storageClass "null") -}}
   {{- end -}}
+{{- end -}}
+
+{{- define "backupDaemon.resizeJobCheck" -}}
+  {{- if .Values.backupDaemon.install }}
+    {{- $size := default "1Gi" .Values.backupDaemon.storage | toString }}
+    {{- $pvcName := printf "data-%s-backup-daemon" (include "kafka.name" .) }}
+    {{- $pvc := lookup "v1" "PersistentVolumeClaim" .Release.Namespace $pvcName }}
+    {{- if $pvc }}
+      {{- $annotations := $pvc.metadata.annotations | default dict }}
+      {{- $actual := index $pvc.spec.resources.requests "storage" | toString }}
+      {{- if and (hasKey $annotations "pvc-changed-by-job-from") (ne $actual $size) }}
+        {{- fail (printf "PVC %s size after resize job is %s but backupDaemon.storage is %s" $pvcName $actual $size) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
 {{- end -}}
 
 {{- define "lagExporter.clusterLabelsDefined" -}}
