@@ -1,32 +1,42 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Specs are grouped by domain, not by component; one capability can span several components
+  (component IDs: AGENTS.md). Spec path: openspec/specs/<domain>/<capability>/spec.md
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Domains:
+  - messaging: Topic lifecycle, producing and consuming, partition reassignment
+  - configuration: How Kafka and Mirror Maker properties are supplied and applied
+  - availability: Fault tolerance, broker scaling, cluster rebalancing with Cruise Control, disaster recovery
+  - security: Authentication, authorization and ACLs, users, credentials, TLS, hardening
+  - connectivity: Access from outside the cluster, connecting to managed or external Kafka
+  - backup: Backup and restore of topics and ACLs, schedules, eviction, backup storage targets
+  - replication: Replication between clusters with Mirror Maker, KMM configurator, transformations
+  - monitoring: Metrics, Prometheus output, alerts, Zabbix alarms, dashboards, lag exporter
+  - storage: Persistent volumes of Kafka and the backup daemon, including PVC resize
+  - lifecycle: Installation, upgrade, migrations (KRaft, API group), released images
+  - ui: AKHQ access and features
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Naming:
+  - Name a capability after a lasting behaviour in 1-3 words (tls, backup-restore), not after a
+    component or the change. Reuse an existing capability when it fits (`openspec list --specs`).
+  - Change IDs start with a verb (add-, update-, remove-, fix-; document- for back-filled specs).
+  - Requirement and scenario names are stable IDs that tests link to. Rename them only through
+    RENAMED and update the linked test tags in the same change.
+  - Run `python3 .github/scripts/check_openspec_naming.py` and fix every error before finishing.
+
+rules:
+  proposal:
+    - List every affected capability by its full <domain>/<capability> path, and the components it touches.
+    - If no domain fits, add one to the Domains list in openspec/config.yaml in this change.
+  specs:
+    - Write one spec per capability, not per component. State shared behaviour once and name the component only where behaviour differs.
+    - Describe observable behaviour of the deployed service, not test steps or internal function names.
+  tasks:
+    - For every ADDED or MODIFIED scenario, add a task to create or update a Robot test linked to it, following integration-tests/CONVENTIONS.md.
+    - For every REMOVED or RENAMED requirement or scenario, add a task to delete or retag the linked tests.
+
+operations:
+  apply:
+    guidance:
+      - Write or update the integration tests in the same change as the code.
