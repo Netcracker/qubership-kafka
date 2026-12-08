@@ -118,7 +118,7 @@ See [demo/README.md](demo/README.md) for the full environment reference
 ## Helm chart checks
 
 After changing a Helm chart or its values profiles, run these from the
-repository root. They need Helm 3 or later and a Bash shell, but no cluster.
+repository root.
 
 ```bash
 helm lint operator/charts/helm/kafka operator/charts/helm/kafka-service
