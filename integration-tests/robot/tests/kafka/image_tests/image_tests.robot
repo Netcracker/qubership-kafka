@@ -2,6 +2,7 @@
 ${MONITORED_IMAGES}         %{MONITORED_IMAGES}
 
 *** Settings ***
+Metadata  Capability  lifecycle
 Resource  ../../shared/keywords.robot
 
 *** Keywords ***
@@ -16,7 +17,7 @@ Get Image Tag
 
 *** Test Cases ***
 Test Hardcoded Images
-  [Tags]  kafka  kafka_images
+  [Tags]  id:KAFKA-TC-0026  kafka  kafka_images
   ${stripped_resources}=  Strip String  ${MONITORED_IMAGES}  characters=,  mode=right
   @{list_resources} =  Split String	${stripped_resources} 	,
   FOR  ${resource}  IN  @{list_resources}
