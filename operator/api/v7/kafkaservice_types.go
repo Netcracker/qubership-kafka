@@ -288,17 +288,24 @@ type StatusCondition struct {
 
 // KafkaServiceSpec defines the desired state of KafkaService
 type KafkaServiceSpec struct {
-	Global                *Global                `json:"global,omitempty"`
-	DisasterRecovery      *DisasterRecovery      `json:"disasterRecovery,omitempty"`
-	Kafka                 *Kafka                 `json:"kafka,omitempty"`
-	Akhq                  *Akhq                  `json:"akhq,omitempty"`
-	Monitoring            *Monitoring            `json:"monitoring,omitempty"`
-	MirrorMaker           *MirrorMaker           `json:"mirrorMaker,omitempty"`
+	Global *Global `json:"global,omitempty"`
+	// +nullable
+	DisasterRecovery *DisasterRecovery `json:"disasterRecovery,omitempty"`
+	Kafka            *Kafka            `json:"kafka,omitempty"`
+	// +nullable
+	Akhq *Akhq `json:"akhq,omitempty"`
+	// +nullable
+	Monitoring *Monitoring `json:"monitoring,omitempty"`
+	// +nullable
+	MirrorMaker *MirrorMaker `json:"mirrorMaker,omitempty"`
+	// +nullable
 	MirrorMakerMonitoring *MirrorMakerMonitoring `json:"mirrorMakerMonitoring,omitempty"`
 	// Deprecated: no longer used. Retained for backward compatibility.
 	VaultSecretManagement *VaultSecretManagement `json:"vaultSecretManagement,omitempty"`
-	IntegrationTests      *IntegrationTests      `json:"integrationTests,omitempty"`
-	BackupDaemon          *BackupDaemon          `json:"backupDaemon,omitempty"`
+	// +nullable
+	IntegrationTests *IntegrationTests `json:"integrationTests,omitempty"`
+	// +nullable
+	BackupDaemon *BackupDaemon `json:"backupDaemon,omitempty"`
 }
 
 // KafkaServiceStatus defines the observed state of KafkaService
@@ -382,47 +389,47 @@ type KafkaServiceList struct {
 }
 
 type LdapConfig struct {
-	Enabled      bool              `json:"enabled"`
-	EnableSsl    bool              `json:"enableSsl"`
-	TrustedCerts map[string]string `json:"trustedCerts"`
-	Server       LdapServer        `json:"server"`
-	UsersConfig  LdapUsersConfig   `json:"usersconfig"`
+	Enabled      bool              `json:"enabled,omitempty"`
+	EnableSsl    bool              `json:"enableSsl,omitempty"`
+	TrustedCerts map[string]string `json:"trustedCerts,omitempty"`
+	Server       LdapServer        `json:"server,omitempty"`
+	UsersConfig  LdapUsersConfig   `json:"usersconfig,omitempty"`
 }
 
 type LdapServer struct {
-	Context LdapServerContext `json:"context"`
-	Search  LdapServerSearch  `json:"search"`
-	Groups  LdapServerGroups  `json:"groups"`
+	Context LdapServerContext `json:"context,omitempty"`
+	Search  LdapServerSearch  `json:"search,omitempty"`
+	Groups  LdapServerGroups  `json:"groups,omitempty"`
 }
 
 type LdapServerContext struct {
-	Server      string `json:"server"`
-	ManagerDn   string `json:"managerDn"`
-	ManagerPass string `json:"managerPassword"`
+	Server      string `json:"server,omitempty"`
+	ManagerDn   string `json:"managerDn,omitempty"`
+	ManagerPass string `json:"managerPassword,omitempty"`
 }
 
 type LdapServerSearch struct {
-	Base   string `json:"base"`
-	Filter string `json:"filter"`
+	Base   string `json:"base,omitempty"`
+	Filter string `json:"filter,omitempty"`
 }
 
 type LdapServerGroups struct {
-	Enabled bool `json:"enabled"`
+	Enabled bool `json:"enabled,omitempty"`
 }
 
 type LdapUsersConfig struct {
-	Groups []LdapGroup `json:"groups"`
-	Users  []LdapUser  `json:"users"`
+	Groups []LdapGroup `json:"groups,omitempty"`
+	Users  []LdapUser  `json:"users,omitempty"`
 }
 
 type LdapGroup struct {
-	Name   string   `json:"name"`
-	Groups []string `json:"groups"`
+	Name   string   `json:"name,omitempty"`
+	Groups []string `json:"groups,omitempty"`
 }
 
 type LdapUser struct {
-	Username string   `json:"username"`
-	Groups   []string `json:"groups"`
+	Username string   `json:"username,omitempty"`
+	Groups   []string `json:"groups,omitempty"`
 }
 
 func init() {
