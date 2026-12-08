@@ -4,6 +4,7 @@ ${OPERATION_RETRY_COUNT}     10
 ${OPERATION_RETRY_INTERVAL}  2s
 
 *** Settings ***
+Metadata  Capability  messaging
 Resource  ../../shared/keywords.robot
 Suite Setup  Setup
 Suite Teardown  Cleanup
@@ -36,7 +37,7 @@ Cleanup
 
 *** Test Cases ***
 Test Topic Creation
-    [Tags]  kafka_crud  kafka
+    [Tags]  id:KAFKA-TC-0020  kafka_crud  kafka
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Absence of Topic
     Create Topic  ${admin}  ${TOPIC_NAME}  ${1}  ${1}
@@ -44,7 +45,7 @@ Test Topic Creation
     ...  Check Existence of Topic
 
 Test Topic Change
-    [Tags]  kafka_crud  kafka
+    [Tags]  id:KAFKA-TC-0021  kafka_crud  kafka
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Amount Of Partitions  ${1}
     Create Partitions  ${admin}  ${TOPIC_NAME}  ${3}
@@ -52,7 +53,7 @@ Test Topic Change
     ...  Check Amount Of Partitions  ${3}
 
 Test Topic Deletion
-    [Tags]  kafka_crud  kafka
+    [Tags]  id:KAFKA-TC-0022  kafka_crud  kafka
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Existence of Topic
     Delete Topic  ${admin}  ${TOPIC_NAME}

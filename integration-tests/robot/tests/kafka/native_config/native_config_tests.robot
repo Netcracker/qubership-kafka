@@ -5,6 +5,7 @@ ${OPERATION_RETRY_COUNT}        12
 ${OPERATION_RETRY_INTERVAL}     10s
 
 *** Settings ***
+Metadata  Capability  configuration/native-config
 Resource  ../../shared/keywords.robot
 
 *** Keywords ***
@@ -33,7 +34,7 @@ Check Broker Properties
 
 *** Test Cases ***
 Test Kafka CR Properties Are Applied To Brokers
-    [Tags]  kafka  kafka_crud  native_config
+    [Tags]  id:KAFKA-TC-0027  kafka  kafka_crud  native_config
     [Documentation]  Reads the Kafka custom resource and verifies via Admin API that every property set via
     ...  `config` and every `CONF_KAFKA_*` entry of `environmentVariables` is applied to all Kafka brokers.
     ...  When the same property is set in both sections, the `environmentVariables` value is expected.

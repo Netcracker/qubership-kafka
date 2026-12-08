@@ -4,6 +4,7 @@ ${FIND_METRIC_RETRY_TIME}           5min
 ${FIND_METRIC_RETRY_INTERVAL}       10s
 
 *** Settings ***
+Metadata  Capability  monitoring
 Resource  ../../shared/keywords.robot
 Library  MonitoringLibrary  host=%{PROMETHEUS_URL}
 ...                         username=${PROMETHEUS_USER}
@@ -22,12 +23,12 @@ Check Unclean Leader Election Metric Exists In Prometheus
 
 *** Test Cases ***
 Check JMX Metrics
-    [Tags]  kafka  prometheus  jmx_metrics
+    [Tags]  id:KAFKA-TC-0007  kafka  prometheus  jmx_metrics
     Wait Until Keyword Succeeds  ${FIND_METRIC_RETRY_TIME}  ${FIND_METRIC_RETRY_INTERVAL}
     ...  Check JMX Metrics Exist In Prometheus
 
 Check Unclean Leader Election Metric
-    [Tags]  kafka  prometheus  unclean_leader_election_metric
+    [Tags]  id:KAFKA-TC-0008  kafka  prometheus  unclean_leader_election_metric
     ${admin} =  Create Admin Client
     &{configs}=  Create Dictionary  unclean.leader.election.enable=true
     Create Topic  ${admin}  ${UNCLEAN_LEADER_ELECTION_TOPIC}  ${3}  ${1}  ${configs}
