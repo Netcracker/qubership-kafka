@@ -11,6 +11,7 @@ ${OPERATION_RETRY_INTERVAL}         10s
 ${SLEEP}                            5s
 
 *** Settings ***
+Metadata  Capability  backup
 Library  RequestsLibrary
 Resource  ../../shared/keywords.robot
 Suite Setup  Prepare
@@ -187,7 +188,7 @@ Check Topic Configuration
 
 *** Test Cases ***
 Full Backup And Restore
-    [Tags]  kafka  backup  full_backup  full_restore
+    [Tags]  id:KAFKA-TC-0009  kafka  backup  full_backup  full_restore
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -197,7 +198,7 @@ Full Backup And Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Full Backup And Restore From Timestamp
-    [Tags]  kafka  backup  full_backup  full_restore
+    [Tags]  id:KAFKA-TC-0010  kafka  backup  full_backup  full_restore
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     ${backup_ts}=  Get Backup Timestamp  ${backup_id}
@@ -208,7 +209,7 @@ Full Backup And Restore From Timestamp
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Find Backup
-    [Tags]  kafka  backup  find_backup
+    [Tags]  id:KAFKA-TC-0011  kafka  backup  find_backup
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
     ${backup_ts}=  Get Backup Timestamp  ${backup_id}
@@ -217,7 +218,7 @@ Find Backup
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Full Backup And Granular Restore
-    [Tags]  kafka  backup  full_backup  granular_restore
+    [Tags]  id:KAFKA-TC-0012  kafka  backup  full_backup  granular_restore
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -227,7 +228,7 @@ Full Backup And Granular Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Granular Backup And Restore
-    [Tags]  kafka  backup  granular_backup  granular_restore
+    [Tags]  id:KAFKA-TC-0013  kafka  backup  granular_backup  granular_restore
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}-2
     ${backup_id}=  Granular Backup
@@ -240,7 +241,7 @@ Granular Backup And Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Delete Backup By ID
-    [Tags]  kafka  backup  backup_deletion
+    [Tags]  id:KAFKA-TC-0014  kafka  backup  backup_deletion
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
     Delete Backup  ${backup_id}
@@ -250,7 +251,7 @@ Delete Backup By ID
     ...  AND  Run Keyword If Test Failed  Delete Backup  ${backup_id}
 
 Unauthorized Access
-    [Tags]  kafka  backup  unauthorized_access
+    [Tags]  id:KAFKA-TC-0015  kafka  backup  unauthorized_access
     ${verify}=  Set Variable If  '${KAFKA_BACKUP_DAEMON_PROTOCOL}' == 'https'  /backupTLS/ca.crt  ${True}
     Create Session  backup_unauthorized  ${KAFKA_BACKUP_DAEMON_PROTOCOL}://${KAFKA_BACKUP_DAEMON_HOST}:${KAFKA_BACKUP_DAEMON_PORT}  verify=${verify}
     ...  disable_warnings=1
@@ -258,7 +259,7 @@ Unauthorized Access
     Should Be Equal As Strings  ${response.status_code}  401
 
 Not Evictable Backup
-    [Tags]  kafka  backup  not_evictable
+    [Tags]  id:KAFKA-TC-0016  kafka  backup  not_evictable
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Not Evictable Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -268,7 +269,7 @@ Not Evictable Backup
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Granular Backup And Restore By Topic Regex
-    [Tags]  kafka  backup  granular_backup  granular_restore  restore_by_regex
+    [Tags]  id:KAFKA-TC-0017  kafka  backup  granular_backup  granular_restore  restore_by_regex
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}-2
     ${backup_id}=  Granular Backup By Regex
