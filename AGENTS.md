@@ -40,6 +40,11 @@ Monorepo. `go.mod` files live under `operator/` and `monitoring/`. The
   troubleshooting, security, etc.).
 - `/operator/Makefile` — Drives operator codegen (`make generate`, `make manifests`).
 
+## Specs (OpenSpec)
+
+Behaviour specs live in openspec/specs/<domain>/<capability>/spec.md. The domain list and the naming conventions 
+for capabilities, changes, requirements and scenarios are defined in openspec/config.yaml. 
+
 ## Operator Code Organization
 
 - `operator/api/v1` — `Kafka`, `KafkaUser`, `KmmConfig`, `AkhqConfig` types.
