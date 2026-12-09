@@ -6,22 +6,19 @@
 # Internal build example:
 #   docker build \
 #     --build-arg GHCR_REGISTRY=<mirror>/ghcr.io \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-backup-daemon .
 ARG GHCR_REGISTRY=ghcr.io
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
 ARG PIP_EXTRA_INDEX_URL
 ARG PIP_TRUSTED_HOST
 
 FROM ${GHCR_REGISTRY}/netcracker/qubership-backup-daemon-go:0.1.28
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG PIP_INDEX_URL
 ARG PIP_EXTRA_INDEX_URL
 ARG PIP_TRUSTED_HOST
@@ -33,7 +30,12 @@ ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_BACKUP=/opt/kafka/backup-storage
 
-RUN printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 COPY backup-daemon.conf /etc/backup-daemon.conf
 COPY docker/requirements.txt ${KAFKA_HOME}/requirements.txt

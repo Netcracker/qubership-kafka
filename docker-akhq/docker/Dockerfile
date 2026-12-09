@@ -4,16 +4,13 @@
 #
 # Internal build example:
 #   docker build \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     -t qubership-docker-akhq .
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 
 FROM eclipse-temurin:25-jdk-alpine-3.24
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 
 USER 0:0
 
@@ -27,9 +24,15 @@ COPY docker/docker-entrypoint.sh /
 COPY docker/config/streaming.desc ${AKHQ_HOME}/config/streaming.desc
 COPY docker/app ${AKHQ_HOME}
 
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
+
 # Install misc tools
 RUN set -x \
-    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --upgrade --no-cache \
         netcat-openbsd \
         rsync \

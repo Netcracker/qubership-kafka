@@ -4,13 +4,11 @@
 #
 # Internal build example:
 #   docker build \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg GOPROXY=<mirror>/api/go \
 #     --build-arg GOSUMDB=off \
 #     -t qubership-kafka-operator .
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG GOSUMDB=sum.golang.org
 
@@ -50,8 +48,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GO111MODULE=on go build 
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM alpine:3.24
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 
 ENV USER_UID=1001 \
     USER_NAME=kafka-service-operator \
@@ -60,7 +57,12 @@ ENV USER_UID=1001 \
 WORKDIR /
 COPY --from=builder --chown=${USER_UID} /workspace/manager .
 
-RUN printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 RUN set -x \
     && apk add --upgrade --no-cache \

@@ -4,15 +4,13 @@
 #
 # Internal build example:
 #   docker build \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg GOPROXY=<mirror>/api/go \
 #     --build-arg GOSUMDB=off \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-monitoring .
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG GOSUMDB=sum.golang.org
 ARG PIP_INDEX_URL=https://pypi.org/simple
@@ -21,8 +19,7 @@ ARG PIP_TRUSTED_HOST
 
 FROM golang:1.27.2-alpine3.24 as builder
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG GOPROXY
 ARG GOSUMDB
 
@@ -40,9 +37,15 @@ RUN go mod download
 # Copy the go source
 COPY main.go main.go
 
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
+
 # Install misc tools
 RUN set -x \
-    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --update --no-cache \
         gcc \
         musl-dev
@@ -54,8 +57,7 @@ RUN GOOS=linux GOARCH=amd64 GO111MODULE=on go build -tags musl -a -o additional-
 
 FROM telegraf:1.40.2-alpine
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG PIP_INDEX_URL
 ARG PIP_EXTRA_INDEX_URL
 ARG PIP_TRUSTED_HOST
@@ -82,8 +84,12 @@ RUN chmod +x /docker-entrypoint.sh
 
 
 
-# Set the Alpine version to 3.24
-RUN printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 
 RUN set -x \

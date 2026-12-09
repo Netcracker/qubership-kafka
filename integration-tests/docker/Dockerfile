@@ -6,22 +6,19 @@
 # Internal build example:
 #   docker build \
 #     --build-arg GHCR_REGISTRY=<mirror>/ghcr.io \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-integration-tests .
 ARG GHCR_REGISTRY=ghcr.io
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
 ARG PIP_EXTRA_INDEX_URL
 ARG PIP_TRUSTED_HOST
 
 FROM ${GHCR_REGISTRY}/netcracker/qubership-docker-integration-tests:0.6.1
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG PIP_INDEX_URL
 ARG PIP_EXTRA_INDEX_URL
 ARG PIP_TRUSTED_HOST
@@ -35,7 +32,12 @@ ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
     SERVICE_CHECKER_SCRIPT=${ROBOT_HOME}/kafka_pods_checker.py \
     SERVICE_CHECKER_SCRIPT_TIMEOUT=600
 
-RUN printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 RUN mkdir -p ${ROBOT_HOME} \
     && mkdir -p ${ROBOT_OUTPUT}

@@ -6,23 +6,26 @@
 #
 # Internal build example:
 #   docker build \
-#     --build-arg APK_MAIN_REPO=<mirror>/alpine/v3.24/main \
-#     --build-arg APK_COMMUNITY_REPO=<mirror>/alpine/v3.24/community \
+#     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg MAVEN_REPO_URL=<mirror>/maven-public \
 #     --build-arg KAFKA_DISTRO_URL=<mirror>/kafka/kafka_2.13-4.3.1.tgz \
 #     -t qubership-docker-kafka-mirror-maker .
-ARG APK_MAIN_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-ARG APK_COMMUNITY_REPO=https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+ARG APK_REPO=""
 ARG MAVEN_REPO_URL=https://repo1.maven.org/maven2
 
 FROM amazoncorretto:17.0.20-alpine3.24 AS builder
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG MAVEN_REPO_URL
 
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
+
 RUN set -x \
-    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --no-cache maven git
 
 # Resolve Maven plugins and dependencies from the internal mirror. The default is
@@ -50,8 +53,7 @@ RUN mvn clean package
 
 FROM eclipse-temurin:21-jdk-alpine-3.24
 
-ARG APK_MAIN_REPO
-ARG APK_COMMUNITY_REPO
+ARG APK_REPO
 ARG MAVEN_REPO_URL
 
 ENV KAFKA_HOME=/opt/kafka \
@@ -60,9 +62,15 @@ ENV KAFKA_HOME=/opt/kafka \
     KMM_WORK=/tmp/mm \
     KAFKA_PLUGINS_DIR=${KAFKA_HOME}/plugins
 
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
+
 # Install misc tools
 RUN set -x \
-    && printf '%s\n%s\n' "${APK_MAIN_REPO}" "${APK_COMMUNITY_REPO}" > /etc/apk/repositories \
     && apk add --update --no-cache \
         bash \
         shadow \
