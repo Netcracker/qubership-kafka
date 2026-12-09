@@ -15,7 +15,7 @@ ${DISK_FILLED_RETRY_INTERVAL}          5s
 *** Settings ***
 Metadata  Capability  availability
 Library  OperatingSystem
-Resource  ../../shared/keywords.robot
+Resource  ../shared/keywords.robot
 Suite Setup  Setup
 Suite Teardown  Cleanup
 
@@ -86,7 +86,7 @@ Create Kafka Topic With Exception
 
 *** Test Cases ***
 Test Producing And Consuming Data Without Zookeeper
-    [Tags]  id:KAFKA-TC-0023  kafka_ha  kafka_ha_without_zookeeper  kafka
+    [Tags]  id:KAFKA-TC-0023  availability  kafka_ha  kafka_ha_without_zookeeper  kafka
     ${pod_names}=  Get Pod Names By Service Name  %{KAFKA_HOST}  %{KAFKA_OS_PROJECT}
     ${replication_factor}=  Get Length  ${pod_names}
     Create Topic  ${admin}  ${ZOOKEEPER_SHUTDOWN_TOPIC_NAME}  ${replication_factor}  ${1}
@@ -114,7 +114,7 @@ Test Producing And Consuming Data Without Zookeeper
     [Teardown]  Scale Up Full Service  %{ZOOKEEPER_HOST}  %{ZOOKEEPER_OS_PROJECT}
 
 Test Producing And Consuming Data Without Kafka Master
-    [Tags]  id:KAFKA-TC-0024  kafka_ha  kafka_ha_without_kafka_master  kafka
+    [Tags]  id:KAFKA-TC-0024  availability  kafka_ha  kafka_ha_without_kafka_master  kafka
     ${admin} =  Create Admin Client
     ${env_names}=  Create List  BROKER_ID
     ${broker_envs}=  Get Pod Container Environment Variables For Service
@@ -145,7 +145,7 @@ Test Producing And Consuming Data Without Kafka Master
     [Teardown]  Scale Up Full Service  %{KAFKA_HOST}  %{KAFKA_OS_PROJECT}
 
 Test Container Hardening
-    [Tags]  id:KAFKA-TC-0025  kafka_container_hardening  kafka
+    [Tags]  id:KAFKA-TC-0025  availability  kafka_container_hardening  kafka
     ${part_of}=       Create List        kafka  kafka-services
     ${exclusions}=    Create Dictionary    ${KAFKA_SERVICE_NAME}-cruise-control=CH4
     Check Container Hardening    ${part_of}    ${KAFKA_OS_PROJECT}    ${exclusions}

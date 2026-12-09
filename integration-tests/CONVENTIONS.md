@@ -3,23 +3,43 @@
 How test cases are identified, tagged and linked to specs. The suite catalog
 (what each suite covers and when it runs) stays in `README.md`.
 
+## Folder structure
+
+Tests are organized by the same domains as the OpenSpec specs (the Domains list in
+`openspec/config.yaml`), not by component:
+
+```text
+robot/tests/
+  <domain>/                 one folder per spec domain, e.g. availability, security, backup
+    <suite>.robot           suites live directly in the domain folder
+    <subfolder>/<suite>.robot   optional, when suites need their own prerequisites or helpers
+    tags_exclusion.py       exclusion rules for the suites in this folder
+  shared/                   keywords and libraries used by all domains
+```
+
+- A suite goes in the folder of the domain its `Metadata Capability` names. The folder name is the
+  domain name exactly as in `config.yaml` (`topic-management`, not `topic_management`).
+- A new domain in `config.yaml` gets a matching test folder when its first suite is added.
+- Suites import shared code with a relative path, for example `Resource  ../shared/keywords.robot`
+  (one more `../` per subfolder level).
+
 ## Test case anatomy
 
 ```robot
 *** Settings ***
 Documentation    Topic creation, change and deletion.
-Metadata         Capability    messaging
+Metadata         Capability    topic-management
 
 *** Test Cases ***
 Topic Is Created With Requested Partitions
     [Documentation]    Creating a topic with 3 partitions results in a topic with 3 partitions.
-    [Tags]    id:KAFKA-TC-0001    kafka    kafka_crud
+    [Tags]    id:KAFKA-TC-0001    topic_management    kafka    kafka_crud
     ...
 ```
 
 - **`Metadata Capability`** (once per suite): the spec domain the suite belongs to, from the
   Domains list in `openspec/config.yaml`. When the suite's spec exists, use its full path
-  (`messaging/topic-management`).
+  (`topic-management/topic-lifecycle`).
 - **Test name**: a sentence describing the behaviour.
 - **`[Documentation]`**: one line saying what the test checks. Manual tests use the full block
   described in [Manual test cases](#manual-test-cases).
@@ -39,6 +59,7 @@ Topic Is Created With Requested Partitions
 |---|---|---|
 | `id:KAFKA-TC-NNNN` | Exactly one | `id:KAFKA-TC-0042` |
 | `manual` | On manual test cases only | `manual` |
+| Domain tag | Exactly one per test case: the suite's domain from `Metadata Capability`, with `-` written as `_` | `availability`, `security`, `topic_management` |
 | Area and feature tags | As today | `kafka`, `kafka_crud`, `backup`, `full_backup` |
 | `spec:<domain>/<capability>/<requirement-slug>/<scenario-slug>` | Once the spec exists; one per scenario the test covers | `spec:configuration/native-config/precedence-of-environmentvariables-over-config/environmentvariables-wins-over-config-for-the-same-kafka-property` |
 | `jira:<JIRA-KEY>` | Optional, for test cases migrated from Jira | `jira:QA-913` |

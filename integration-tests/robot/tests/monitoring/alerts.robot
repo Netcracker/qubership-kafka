@@ -8,7 +8,7 @@ ${ALERT_RETRY_INTERVAL}             10s
 
 *** Settings ***
 Metadata  Capability  monitoring
-Resource  ../../shared/keywords.robot
+Resource  ../shared/keywords.robot
 Library  MonitoringLibrary  host=%{PROMETHEUS_URL}
 ...                         username=${PROMETHEUS_USER}
 ...                         password=${PROMETHEUS_PASSWORD}
@@ -43,7 +43,7 @@ Check That Kafka Broker Is Up
 
 *** Test Cases ***
 Kafka Is Degraded Alert
-    [Tags]  id:KAFKA-TC-0005  kafka  prometheus  kafka_prometheus_alert  kafka_is_degraded_alert  test:retry(3)
+    [Tags]  id:KAFKA-TC-0005  monitoring  kafka  prometheus  kafka_prometheus_alert  kafka_is_degraded_alert  test:retry(3)
     Wait Until Keyword Succeeds  ${ALERT_RETRY_TIME}  ${ALERT_RETRY_INTERVAL}
     ...  Run Keyword And Return Status
     ...  Check That Prometheus Alert Is Inactive  ${KAFKA_IS_DEGRADED_ALERT_NAME}
@@ -60,7 +60,7 @@ Kafka Is Degraded Alert
     [Teardown]  Check That Kafka Broker Is Up  ${KAFKA_SERVICE_NAME}-1
 
 Kafka Is Down Alert
-    [Tags]  id:KAFKA-TC-0006  kafka  prometheus  kafka_prometheus_alert  kafka_is_down_alert  test:retry(3)
+    [Tags]  id:KAFKA-TC-0006  monitoring  kafka  prometheus  kafka_prometheus_alert  kafka_is_down_alert  test:retry(3)
     Wait Until Keyword Succeeds  ${ALERT_RETRY_TIME}  ${ALERT_RETRY_INTERVAL}
     ...  Run Keyword And Return Status
     ...  Check That Prometheus Alert Is Inactive  ${KAFKA_IS_DOWN_ALERT_NAME}

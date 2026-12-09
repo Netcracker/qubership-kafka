@@ -173,7 +173,7 @@ Produce With Current Credentials Should Fail
 
 *** Test Cases ***
 Test Client Password Change
-    [Tags]  id:KAFKA-TC-0028  kafka_password_change  kafka
+    [Tags]  id:KAFKA-TC-0028  security  kafka_password_change  kafka
     # Baseline with SecretData credentials (KAFKA_USER / KAFKA_PASSWORD from services-secret)
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  KafkaLibrary.Create Topic  ${admin}  ${TOPIC_NAME}  ${1}  ${1}

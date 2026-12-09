@@ -5,7 +5,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 import glob, os, re, sys
 from robot.api import TestSuiteBuilder
 
-files = sorted(f.replace(chr(92), '/') for f in glob.glob('integration-tests/robot/tests/kafka/**/*.robot', recursive=True))
+files = sorted(f.replace(chr(92), '/') for f in glob.glob('integration-tests/robot/tests/**/*.robot', recursive=True) if '/tests/shared/' not in f.replace(chr(92), '/'))
 cfg = open('openspec/config.yaml', encoding='utf-8').read()
 domains = set(re.findall(r'^  - ([a-z-]+):', cfg, re.M))
 errors = []
@@ -42,9 +42,11 @@ for f in files:
             errors.append('%s: %s has %d id tags' % (f, t.name, len(idt)))
             continue
         expected += 1
-        if idt[0] != 'id:KAFKA-TC-%04d' % expected:
-            errors.append('%s: %s id %s expected %04d' % (f, t.name, idt[0], expected))
+        if not re.fullmatch(r'id:KAFKA-TC-\d{4}', idt[0]):
+            errors.append('%s: %s id %s does not match id:KAFKA-TC-NNNN' % (f, t.name, idt[0]))
         ids.append(idt[0])
+        if cap and cap.split('/')[0].replace('-', '_') not in t.tags:
+            errors.append('%s: %s lacks domain tag %s' % (f, t.name, cap.split('/')[0].replace('-', '_')))
         for tag in t.tags:
             if tag.startswith('spec:'):
                 parts = tag[5:].split('/')
