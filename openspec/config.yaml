@@ -5,7 +5,8 @@ context: |
   (component IDs: AGENTS.md). Spec path: openspec/specs/<domain>/<capability>/spec.md
 
   Domains:
-  - messaging: Topic lifecycle, producing and consuming, partition reassignment
+  - topic-management: Topic lifecycle (create, change, delete), partition reassignment
+  - messaging: Producing and consuming messages
   - configuration: How Kafka and Mirror Maker properties are supplied and applied
   - availability: Fault tolerance, broker scaling, cluster rebalancing with Cruise Control, disaster recovery
   - security: Authentication, authorization and ACLs, users, credentials, TLS, hardening

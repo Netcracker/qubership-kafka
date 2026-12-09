@@ -130,7 +130,7 @@ Check All ACL For Topics
 
 *** Test Cases ***
 Full Backup And Restore ACL
-    [Tags]  id:KAFKA-TC-0004  kafka  acl_backup
+    [Tags]  id:KAFKA-TC-0004  backup  kafka  acl_backup
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}-2
     Create Acl  ${admin}  ${KAFKA_BACKUP_ACL_TOPIC}  CREATE  ALLOW

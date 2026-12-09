@@ -4,7 +4,7 @@ ${KAFKA_REBALANCE_TOPIC}      kafka-rebalance-topic
 ${SLEEP}                      5s
 
 *** Settings ***
-Metadata  Capability  messaging
+Metadata  Capability  topic-management
 Library  RequestsLibrary
 Resource  ../../shared/keywords.robot
 Suite Setup  Prepare
@@ -31,7 +31,7 @@ Check Replication Factor For Topic
 
 *** Test Cases ***
 Test Rebalance Topic
-    [Tags]  id:KAFKA-TC-0029  kafka  rebalance
+    [Tags]  id:KAFKA-TC-0029  topic_management  kafka  rebalance
     ${replicas}=  Get Active Deployment Entities Count For Service  %{KAFKA_OS_PROJECT}  ${KAFKA_SERVICE_NAME}
     Pass Execution If  ${replicas} < 3  Kafka cluster has less than 3 brokers
     Create Topic  ${admin}  ${KAFKA_REBALANCE_TOPIC}  ${3}  ${1}
