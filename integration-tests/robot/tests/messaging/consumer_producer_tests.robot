@@ -5,7 +5,7 @@ ${CONSUME_MESSAGE_RETRY_INTERVAL}  2s
 
 *** Settings ***
 Metadata  Capability  messaging
-Resource  ../../shared/keywords.robot
+Resource  ../shared/keywords.robot
 Suite Setup  Setup
 Suite Teardown  Cleanup
 
@@ -29,7 +29,7 @@ Cleanup
 
 *** Test Cases ***
 Test Producing And Consuming Data
-    [Tags]  id:KAFKA-TC-0019  kafka_consumer_producer  kafka
+    [Tags]  id:KAFKA-TC-0019  messaging  kafka_consumer_producer  kafka
     Create Topic  ${admin}  ${TOPIC_NAME}  ${1}  ${1}
     ${producer} =  Create Kafka Producer
     ${message} =  Create Test Message

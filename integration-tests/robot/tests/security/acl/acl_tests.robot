@@ -56,7 +56,7 @@ Check ACL
 
 *** Test Cases ***
 Test Producing And Consuming Data With Allow Type Of ACL
-    [Tags]  id:KAFKA-TC-0001  kafka  acl  acl_all_allow
+    [Tags]  id:KAFKA-TC-0001  security  kafka  acl  acl_all_allow
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
     Create Acl  ${admin}  ${TOPIC_NAME}
@@ -73,7 +73,7 @@ Test Producing And Consuming Data With Allow Type Of ACL
     Close Kafka Consumer  ${oauth_consumer}
 
 Test Producing And Consuming Data With Deny Type Of ACL
-    [Tags]  id:KAFKA-TC-0002  kafka  acl  acl_read_deny
+    [Tags]  id:KAFKA-TC-0002  security  kafka  acl  acl_read_deny
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
     Create Acl  ${admin}  ${TOPIC_NAME}  CREATE  ALLOW
@@ -93,7 +93,7 @@ Test Producing And Consuming Data With Deny Type Of ACL
     Close Kafka Consumer  ${oauth_consumer}
 
 Test Producing And Consuming Data With Deny Type Of ACL By IP
-    [Tags]  id:KAFKA-TC-0003  kafka  acl  acl_by_ip
+    [Tags]  id:KAFKA-TC-0003  security  kafka  acl  acl_by_ip
     [Teardown]  Cleanup
     ${pod_names}=  Get Pod Names For Deployment Entity  ${KAFKA_HOST}-integration-tests-runner  %{KAFKA_OS_PROJECT}
     ${pod}=  Get From List  ${pod_names}  0
