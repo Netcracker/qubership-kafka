@@ -209,9 +209,9 @@ Installs the `Kafka` CRD (`kafkas.netcracker.com`) only. Deploying it has no eff
 
 ## Services app: kafka-services
 
-The `kafka-service` application installs the supplementary services operator and the supplementary services that extend a Kafka cluster.
+The `kafka-services` application installs the supplementary services operator and the supplementary services that extend a Kafka cluster.
 
-`kafka-service` ships the services below. Each one has its own `install` flag, so a deployment enables only the services it needs.
+`kafka-services` ships the services below. Each one has its own `install` flag, so a deployment enables only the services it needs.
 
 | Service                 | Deployment parameter      | Purpose                                                                                                                                                                                                                                                                                                          | `install` default |
 |-------------------------|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
@@ -836,7 +836,7 @@ kafka:
     - CONF_KAFKA_AUTO_CREATE_TOPICS_ENABLE=false
 ```
 
-**Note:** Start from version `1.0.0` of `kafka` and `kafka-service` applications the topic automatic creation is disabled
+**Note:** Start from version `1.0.0` of `kafka` and `kafka-services` applications the topic automatic creation is disabled
 by default on Kafka server-side.
 
 ### Health Probes Configuration
@@ -1705,13 +1705,13 @@ filters are configured with `monitoring.thresholds.lagAlertConfiguration`.
 
 Each item in `lagAlertConfiguration` supports the following fields:
 
-| Field             | Type    | Mandatory | Default | Description                                                                                    |
-| ----------------- | ------- | --------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `alertName`       | string  | yes       | —       | The Prometheus alert name. Must be unique within the release.                                  |
-| `topics`          | string  | no        | `.*`    | Regular expression matched against the Kafka topic name (`topic=~"<regex>"`).                  |
-| `groups`          | string  | no        | `.*`    | Regular expression matched against the consumer group name (`consumergroup=~"<regex>"`).       |
-| `lagAlert`        | integer | no        | `-1`    | Offset lag threshold for this entry. Set to `-1` to skip the offset lag alert for this entry.  |
-| `lagAlertSeconds` | integer | no        | `-1`    | Estimated lag seconds threshold. Set to `-1` to skip the seconds alert for this entry.         |
+| Field             | Type    | Mandatory | Default | Description                                                                                   |
+|-------------------|---------|-----------|---------|-----------------------------------------------------------------------------------------------|
+| `alertName`       | string  | yes       | —       | The Prometheus alert name. Must be unique within the release.                                 |
+| `topics`          | string  | no        | `.*`    | Regular expression matched against the Kafka topic name (`topic=~"<regex>"`).                 |
+| `groups`          | string  | no        | `.*`    | Regular expression matched against the consumer group name (`consumergroup=~"<regex>"`).      |
+| `lagAlert`        | integer | no        | `-1`    | Offset lag threshold for this entry. Set to `-1` to skip the offset lag alert for this entry. |
+| `lagAlertSeconds` | integer | no        | `-1`    | Estimated lag seconds threshold. Set to `-1` to skip the seconds alert for this entry.        |
 
 When both `lagAlert` and `lagAlertSeconds` are enabled for the same entry, the offset alert uses `alertName` and the seconds alert is named `<alertName>Seconds`. When only `lagAlertSeconds` is enabled, the alert name is `alertName` as specified.
 
@@ -1914,7 +1914,7 @@ You can use the following tags:
             * `kafka_is_down_alert` tag runs `Kafka Is Down Alert` test.
         * `jmx_metrics` tag runs `Check JMX Metrics` test.
         * `unclean_leader_election_metric` tag runs `Check Unclean Leader Election Metric` test.
-    * `backup` tag runs all tests connected to backup scenarios:
+    * `backup` tag runs all tests connected to back up scenarios:
         * `full_backup` tag runs all tests connected to full backup scenarios.
         * `full_restore` tag runs `Full Backup And Restore` test.
         * `granular_restore` tag runs all tests connected to granular restore scenarios.
