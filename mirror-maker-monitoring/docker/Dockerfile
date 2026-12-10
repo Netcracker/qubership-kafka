@@ -43,7 +43,9 @@ RUN set -x \
 # Upgrade all tools to avoid vulnerabilities
 RUN set -x && apk upgrade --no-cache --available
 
-RUN rm /usr/lib/python3.14/EXTERNALLY-MANAGED
+# The marker path follows the Python version the base image ships, so -f keeps
+# this step valid when no marker is present.
+RUN rm -f /usr/lib/python3*/EXTERNALLY-MANAGED
 
 RUN set -x \
     && python3 -m ensurepip \
