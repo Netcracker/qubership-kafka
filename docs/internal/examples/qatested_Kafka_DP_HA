@@ -26,11 +26,6 @@ global:
     mirrorMaker:
       jolokiaUsername: client
       jolokiaPassword: client
-    integrationTests:
-      # Accepted and ignored. Formerly credentials for Zabbix integration tests.
-      zabbix:
-        username: "Admin"
-        password: "zabbix"
 operator:
   replicas: 1
   affinity: {
@@ -248,8 +243,6 @@ integrationTests:
   zookeeperPort: 2181
   kafkaHost: "kafka"
   kafkaPort: 9092
-  # Accepted and ignored. Formerly the Zabbix URL for integration tests.
-  zabbixUrl: "https://10.101.182.86"
   kafkaPvNames: "pv-kafka-1,pv-kafka-2,pv-kafka-3"
   kafkaVolumeSize: "1"
   resources:
