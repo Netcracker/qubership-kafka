@@ -6,10 +6,7 @@ plugins {
 
 repositories {
   mavenLocal()
-  // Internal Maven mirror. Defaults to Maven Central.
-  maven {
-    url System.getenv('MAVEN_REPO_URL') ?: 'https://repo1.maven.org/maven2'
-  }
+  mavenCentral()
 }
 
 dependencies {
