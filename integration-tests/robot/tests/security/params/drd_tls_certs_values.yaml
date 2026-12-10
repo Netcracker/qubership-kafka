@@ -1,0 +1,102 @@
+# Upgrade with DRD TLS certificates (KAFKA-TC-0059).
+# Values in <angle brackets> are environment-specific: set them before the run.
+# Job flags: DEPLOY_W_HELM=true, DISABLE_CRD=false, ESCAPE_SEQUENCE=true
+global:
+  disasterRecovery:
+    tls:
+      enabled: false
+  secrets:
+    kafka:
+      disableSecurity: false
+      adminUsername: <secrets-kafka-adminusername>
+      adminPassword: <secrets-kafka-adminpassword>
+      clientUsername: <secrets-kafka-clientusername>
+      clientPassword: <secrets-kafka-clientpassword>
+      zookeeperClientUsername: <secrets-kafka-zookeeperclientusername>
+      zookeeperClientPassword: <secrets-kafka-zookeeperclientpassword>
+    monitoring:
+      prometheusUsername: <secrets-monitoring-prometheususername>
+      prometheusPassword: <secrets-monitoring-prometheuspassword>
+    akhq:
+      defaultUsername: <secrets-akhq-defaultusername>
+      defaultPassword: <secrets-akhq-defaultpassword>
+      schemaRegistryUsername: <secrets-akhq-schemaregistryusername>
+      schemaRegistryPassword: <secrets-akhq-schemaregistrypassword>
+    backupDaemon:
+      username: <secrets-backupdaemon-username>
+      password: <secrets-backupdaemon-password>
+      s3:
+        keyId: <backupdaemon-s3-keyid>
+        keySecret: <backupdaemon-s3-keysecret>
+  tls:
+    enabled: true
+    cipherSuites: []
+    allowNonencryptedAccess: false
+    generateCerts:
+      enabled: false
+      certProvider: helm
+kafka:
+  zookeeperConnect: zookeeper.zookeeper-service:2181
+  zookeeperEnableSsl: false
+  securityContext:
+    runAsUser: 1000
+    fsGroup: 1000
+  install: true
+  storage:
+    size: 1Gi
+    className:
+    - csi-cinder-sc-delete
+  tls:
+    enabled: true
+    secretName: kafka-tls-secret
+    cipherSuites: []
+    enableTwoWaySsl: false
+    subjectAlternativeName:
+      additionalDnsNames: []
+      additionalIpAddresses: []
+    certificates:
+      crt: <certificates-crt>
+      key: <certificates-key>
+      ca: <certificates-ca>
+  kraft:
+    enabled: true
+integrationTests:
+  install: true
+  waitForResult: true
+  timeout: 3000
+  tags: kafka_crud
+  kafkaIsManagedByOperator: true
+  zookeeperPort: 2181
+  kafkaHost: kafka
+  kafkaPort: 9092
+  prometheusUrl: <integrationtests-prometheusurl>
+backupDaemon:
+  install: true
+  s3:
+    enabled: true
+    url: <s3-url>
+    bucket: kafka-qa
+  storage: 1Gi
+  backupSchedule: '*/15 * * * *'
+  evictionPolicy: 10/15min,1h/delete
+  tls:
+    enabled: true
+    secretName: backup-daemon-tls-secret
+    certificates:
+      crt: <certificates-crt>
+      key: <certificates-key>
+      ca: <certificates-ca>
+  securityContext:
+    runAsUser: 1000
+    fsGroup: 1000
+monitoring:
+  install: true
+  kafkaTotalBrokerCount: 3
+  securityContext:
+    runAsUser: 1000
+akhq:
+  install: true
+  ingress:
+    host: <ingress-host>
+  securityContext:
+    runAsUser: 1000

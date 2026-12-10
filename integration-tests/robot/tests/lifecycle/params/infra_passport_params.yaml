@@ -1,0 +1,14 @@
+# Clean install with Zoo+Kafka Infra Passport (KAFKA-TC-0044): job parameters.
+# Values in <angle brackets> are environment-specific: set them before the run.
+INFRA_ZOOKEEPER_ADDRESS: zookeeper:2181
+INFRA_ZOOKEEPER_REPLICAS: '1'
+INFRA_ZOOKEEPER_FS_GROUP: '1000'
+INFRA_KAFKA_ADMIN_USERNAME: <infra-kafka-admin-username>
+INFRA_KAFKA_ADMIN_PASSWORD: <infra-kafka-admin-password>
+INFRA_KAFKA_CLIENT_USERNAME: <infra-kafka-client-username>
+INFRA_KAFKA_CLIENT_PASSWORD: <infra-kafka-client-password>
+INFRA_KAFKA_REPLICAS: '1'
+INFRA_KAFKA_FS_GROUP: '1000'
+INFRA_KAFKA_BOOTSTRAP_SERVER: kafka:9092
+MONITORING_ENABLED: 'true'
+STORAGE_RWO_CLASS: csi-cinder-sc-delete

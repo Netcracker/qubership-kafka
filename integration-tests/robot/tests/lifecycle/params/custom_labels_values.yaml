@@ -1,0 +1,288 @@
+# Deploy parameters for the manual test "Deploy Kafka With Custom Labels" (KAFKA-TC-0030).
+# Values in <angle brackets> are environment-specific: set them before the deploy.
+CUSTOM_RESOURCE_NAME: kafka
+global:
+  name: kafka
+  waitForPodsReady: true
+  podReadinessTimeout: 300
+  monitoringType: prometheus
+  installDashboard: false
+  smDbHost: <sm-db-url>
+  smDbName: cloud_helm
+  secrets:
+    kafka:
+      disableSecurity: true
+      adminUsername: <kafka-admin-username>
+      adminPassword: <kafka-admin-password>
+      clientUsername: <kafka-client-username>
+      clientPassword: <kafka-client-password>
+      zookeeperClientUsername: <zookeeper-client-username>
+      zookeeperClientPassword: <zookeeper-client-password>
+    monitoring:
+      prometheusUsername: <prometheus-username>
+      prometheusPassword: <prometheus-password>
+      smDbPassword: <sm-db-password>
+      smDbUsername: <sm-db-username>
+    akhq:
+      defaultUsername: <akhq-username>
+      defaultPassword: <akhq-password>
+    mirrorMaker:
+      jolokiaUsername: <jolokia-username>
+      jolokiaPassword: <jolokia-password>
+    backupDaemon:
+      username: <backup-daemon-username>
+      password: <backup-daemon-password>
+      s3:
+        keyId: <s3-key-id>
+        keySecret: <s3-key-secret>
+    integrationTests:
+      token: <token>
+operator:
+  replicas: 1
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: component
+                operator: In
+                values:
+                  - kafka-service-operator
+          topologyKey: kubernetes.io/hostname
+  tolerations:
+    - key: key
+      operator: Equal
+      value: value
+      effect: NoExecute
+      tolerationSeconds: 3600
+kafka:
+  install: true
+  affinity:
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                    - zookeeper
+            topologyKey: kubernetes.io/hostname
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: component
+                operator: In
+                values:
+                  - kafka
+          topologyKey: kubernetes.io/hostname
+  disableSecurity: false
+  enableAuthorization: true
+  heapSize: 256
+  replicas: 3
+  resources:
+    requests:
+      cpu: 50m
+      memory: 300Mi
+    limits:
+      cpu: 400m
+      memory: 750Mi
+  securityContext:
+    runAsUser: 1000
+  tolerations:
+    - key: key1
+      operator: Equal
+      value: value1
+      effect: NoExecute
+      tolerationSeconds: 3600
+  storage:
+    size: 1Gi
+    className:
+      - manual
+    volumes:
+      - pv-kafka-1
+      - pv-kafka-2
+      - pv-kafka-3
+    nodes:
+      - worker1
+      - worker2
+      - worker3
+  terminationGracePeriod: 180
+  rollbackTimeout: 3600
+  zookeeperConnect: zookeeper.zookeeper-service:2181
+  externalHostNames:
+    - 10.10.10.10
+    - 10.10.10.10
+    - 10.10.10.10
+  externalPorts:
+    - 31001
+    - 31002
+    - 31003
+  idpWhitelist: ""
+  environmentVariables:
+    - CONF_KAFKA_PROPERTY_NAME=propertyValue
+    - KEY=VALUE
+  rollingUpdate: true
+  consulAclEnabled: true
+  consulDiscovery: true
+  registeredServiceName: kafka
+  kafkaDiscoveryTags:
+    - tag1
+    - tag2
+    - tag3
+  kafkaDiscoveryMeta:
+    key1: value1
+    key2: value2
+mirrorMaker:
+  install: false
+  affinity:
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                    - kafka
+            topologyKey: kubernetes.io/hostname
+          weight: 100
+  heapSize: 256
+  replicas: 1
+  clusters:
+    - name: first
+      bootstrapServers: kafka.kafka-service:9092
+    - name: second
+      bootstrapServers: kafka.kafka-operator:9092
+  replicationFactor: 3
+  refreshTopicsIntervalSeconds: 5
+  refreshGroupsIntervalSeconds: 5
+  jolokiaPort: 9087
+  jolokiaUsername: <jolokia-username>
+  jolokiaPassword: <jolokia-password>
+  environmentVariables:
+    - CONF_propertyName=propertyValue
+    - clusterAlias_CONF_propertyName=propertyValue
+    - sourceClusterAlias_targetClusterAlias_CONF_propertyName=propertyValue
+mirrorMakerMonitoring:
+  install: false
+  dockerImage: <kafka-mirror-maker-monitoring-image>
+  affinity:
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                    - kafka
+            topologyKey: kubernetes.io/hostname
+          weight: 100
+  kmmExecPluginTimeout: 20s
+  kmmCollectionInterval: 5s
+  jolokiaUsername: <jolokia-username>
+  jolokiaPassword: <jolokia-password>
+  securityContext:
+    runAsUser: 1000
+backupDaemon:
+  install: true
+  backupSchedule: "*/15 * * * *"
+  s3:
+    enabled: true
+    url: <s3-url>
+    bucket: kafka-qa
+monitoring:
+  install: true
+  affinity:
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                    - kafka
+            topologyKey: kubernetes.io/hostname
+          weight: 100
+  tolerations:
+    - key: key2
+      operator: Equal
+      value: value2
+      effect: NoExecute
+      tolerationSeconds: 3600
+  kafkaZookeeperChRoot: zookeeper.zookeeper-service:2181
+  jolokiaPort: 9087
+  kafkaMeasurementPrefixName: kafka_
+  kafkaTotalBrokerCount: 3
+  securityContext:
+    runAsUser: 1000
+  monitoringCoreosGroup: false
+  thresholds:
+    gcCountAlert: 12
+    lagAlert: 1100
+  lagExporter:
+    enabled: false
+akhq:
+  install: true
+  affinity:
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                    - kafka
+            topologyKey: kubernetes.io/hostname
+          weight: 100
+  tolerations:
+    - key: key3
+      operator: Equal
+      value: value3
+      effect: NoExecute
+      tolerationSeconds: 3600
+  kafkaPollTimeout: 10000
+  enableAccessLog: false
+  ingress:
+    host: <akhq-ingress-host>
+  securityContext:
+    fsGroup: 1000
+    runAsUser: 1000
+vaultSecretManagement:
+  enabled: false
+  url: http://vault-service.vault-operator:8200
+  method: kubernetes
+  role: kafka-role
+  path: secret
+  writePolicies: true
+  passwordGenerationMechanism: operator
+  refreshCredentials: false
+integrationTests:
+  install: true
+  service:
+    name: kafka-integration-tests-runner
+  waitForResult: true
+  timeout: 1200
+  tags: kafka_crud
+  url: <kubernetes-api-url>
+  kafkaIsManagedByOperator: "true"
+  zookeeperOsProject: zookeeper-service
+  zookeeperHost: zookeeper
+  zookeeperPort: 2181
+  kafkaHost: kafka
+  kafkaPort: 9092
+  kafkaPvNames: pv-kafka-1,pv-kafka-2,pv-kafka-3
+  kafkaVolumeSize: "1"
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 200m
+    limits:
+      memory: 256Mi
+      cpu: 400m
+ESCAPE_SEQUENCE: "true"
