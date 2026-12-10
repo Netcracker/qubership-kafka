@@ -13,7 +13,8 @@ InfluxDB is no longer a supported metrics destination. Kafka and Mirror Maker mo
 - **BREAKING** for any installation that still consumes the InfluxDB push: metrics are no longer written to InfluxDB. Install and schema validation do not fail; Prometheus output is used instead.
 - Update user docs and the local `demo/monitoring` stack so they no longer present InfluxDB as a configured destination.
 - Leave Telegraf line protocol (`data_format = "influx"`) in place. That format is how exec plugins emit samples and is not the InfluxDB output.
-- Zabbix templates, tests, and Helm parameters stay unchanged.
+- Zabbix is no longer shipped. Delete the template under `monitoring/zabbix/`, the robot suite `integration-tests/robot/tests/kafka/zabbix/`, `ZabbixLibrary.py`, and the `pyzabbix` dependency. Docs MUST NOT tell operators to import a Zabbix template, set a Zabbix URL, or run `zabbix` / `kafka_zabbix` tags.
+- Keep Helm keys `integrationTests.zabbixUrl` and `global.secrets.integrationTests.zabbix` in the schema (and the empty defaults already in `kafka-service` values). Describe them as accepted and ignored. Charts MUST NOT render `ZABBIX_URL` or `zabbix-user` / `zabbix-password`. A values file that still sets those keys MUST pass schema validation.
 
 ## Capabilities
 
@@ -32,5 +33,6 @@ InfluxDB is no longer a supported metrics destination. Kafka and Mirror Maker mo
 - `operator/charts/helm/kafka/values.yaml` and `operator/charts/helm/kafka-service/values.yaml` — defaults stay `prometheus`. Existing `smDb*` keys stay so shared values files keep a place to set them.
 - `operator/controllers/provider/monitoring_provider.go` and `mirror_maker_monitoring_provider.go` — drop the InfluxDB env vars and secret projection.
 - `operator/api/v7/kafkaservice_types.go` and generated CRDs — fields stay. Mark them deprecated in comments. Do not bump the API version. Run `make generate` and `make manifests` only if comments or markers require regeneration.
-- `docs/public/installation.md`, `docs/public/monitoring.md`, `docs/public/security.md`, `docker-kafka/README.md`, `monitoring/README.md` — remove InfluxDB as a supported destination. Port `8086` in the security port table goes away.
+- `docs/public/installation.md`, `docs/public/monitoring.md`, `docs/public/security.md`, `docker-kafka/README.md`, `monitoring/README.md` — remove InfluxDB as a supported destination. Port `8086` in the security port table goes away. The same docs stop presenting Zabbix as a supported path; Zabbix Helm rows stay and say the keys are accepted and ignored.
 - `demo/monitoring/` — the InfluxDB 1.8 service and Grafana datasource are not part of the supported path.
+- `monitoring/zabbix/`, `integration-tests/robot/tests/kafka/zabbix/`, `ZabbixLibrary.py`, and `pyzabbix` — removed. `integrationTests.zabbixUrl` stays on the `kafka-service` schema because that object sets `additionalProperties: false`.

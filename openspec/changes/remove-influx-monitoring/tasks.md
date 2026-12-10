@@ -15,9 +15,15 @@
 
 ## 3. Docs and local demo
 
-- [x] 3.1 Update `docs/public/installation.md` so `monitoringType` and `smDb*` rows say the output is Prometheus and the Influx keys are accepted and ignored. Remove the InfluxDB dashboard sections and port-8086 row from `docs/public/monitoring.md` and `docs/public/security.md`. Drop the InfluxDB setup steps from `docker-kafka/README.md` and any Influx destination steps from `monitoring/README.md`. Verify `rg -n "outputs.influxdb|required when monitoringType is influxdb" docs/public docker-kafka/README.md monitoring/README.md` finds no supported-destination wording. Leave Zabbix docs and `data_format` / line-protocol mentions.
+- [x] 3.1 Update `docs/public/installation.md` so `monitoringType` and `smDb*` rows say the output is Prometheus and the Influx keys are accepted and ignored. Remove the InfluxDB dashboard sections and port-8086 row from `docs/public/monitoring.md` and `docs/public/security.md`. Drop the InfluxDB setup steps from `docker-kafka/README.md` and any Influx destination steps from `monitoring/README.md`. Verify `rg -n "outputs.influxdb|required when monitoringType is influxdb" docs/public docker-kafka/README.md monitoring/README.md` finds no supported-destination wording. Leave `data_format` / line-protocol mentions. Zabbix docs are removed in task 5.3.
 - [x] 3.2 Remove the `influxdb` service, `SM_DB_*` env, and the Grafana Influx datasource from `demo/monitoring/`. Leave the monitoring container's Prometheus client port `8096`. Verify `demo/monitoring/docker-compose.yml` has no `influxdb` service and no `SM_DB_HOST`.
 
 ## 4. Cross-check
 
 - [x] 4.1 Render both charts with the shared influxdb values file from task 1.5 and confirm together: schema validation passes, Kafka and Mirror Maker monitoring ConfigMaps have `outputs.prometheus_client` and no `outputs.influxdb`, ServiceMonitors are present, and `data_format = "influx"` remains on exec inputs. `go test ./operator/controllers/provider/` passes.
+
+## 5. Remove Zabbix
+
+- [x] 5.1 Delete `monitoring/zabbix/`, `integration-tests/robot/tests/kafka/zabbix/`, `integration-tests/robot/tests/shared/lib/ZabbixLibrary.py`, and `pyzabbix` from `integration-tests/docker/requirements.txt`.
+- [x] 5.2 Keep `global.secrets.integrationTests.zabbix` in both `values.schema.json` files and keep `integrationTests.zabbixUrl` in the `kafka-service` schema and `values.yaml`. Set descriptions to "accepted and ignored". Do not delete the keys. `helm template` of `kafka-service` with `integrationTests.zabbixUrl` and `global.secrets.integrationTests.zabbix` set succeeds, and the render contains no `ZABBIX_URL`, `zabbix-user`, or `zabbix-password`. The same secret keys pass `helm template` of the `kafka` chart.
+- [x] 5.3 Update `docs/public/installation.md`, `docs/public/monitoring.md`, and `monitoring/README.md` so Zabbix is not a supported path. Parameter rows for the kept Helm keys say they are accepted and ignored. Drop the `kafka_zabbix` tag instructions.
