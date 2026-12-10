@@ -59,6 +59,7 @@ Topic Is Created With Requested Partitions
 |---|---|---|
 | `id:KAFKA-TC-NNNN` | Exactly one | `id:KAFKA-TC-0042` |
 | `manual` | On manual test cases only | `manual` |
+| `pipeline` | On test cases covered by e2e deployment pipelines only; never together with `manual` | `pipeline` |
 | Domain tag | Exactly one per test case: the suite's domain from `Metadata Capability`, with `-` written as `_` | `availability`, `security`, `topic_management` |
 | Area and feature tags | As today | `kafka`, `kafka_crud`, `backup`, `full_backup` |
 | `spec:<domain>/<capability>/<requirement-slug>/<scenario-slug>` | Once the spec exists; one per scenario the test covers | `spec:configuration/native-config/precedence-of-environmentvariables-over-config/environmentvariables-wins-over-config-for-the-same-kafka-property` |
@@ -91,9 +92,33 @@ Rolling Restart Keeps Data Available
     ...    Expected:
     ...    - No message loss
     ...    - ISR recovers within 5 minutes
-    [Tags]    id:KAFKA-TC-0207    manual    kafka    kafka_ha    legacy:QA-913
+    [Tags]    id:KAFKA-TC-0207    manual    kafka    kafka_ha    jira:QA-913
     Skip    Manual test, steps in documentation
 ```
 
 - **In regular runs:** run with `--skip manual`. Manual cases then show as SKIP, so reports list every case.
 - **To execute them:** a tester runs `robot -i manual`.
+
+## Pipeline test cases
+
+Pipeline cases are scenarios checked by the e2e deployment pipelines (clean install, upgrade, migration),
+not by Robot. They are recorded in the suite of their domain so every case has an ID and shows in reports.
+They use the same full `[Documentation]` block as manual cases, the `pipeline` tag instead of `manual`,
+and `Skip` as the body.
+
+```robot
+Clean Install Of Latest Sprint Release
+    [Documentation]
+    ...    Release: [LATEST_SPRINT]
+    ...    Steps:
+    ...    1. Run the clean install pipeline job for the release
+    ...    2. Check pods
+    ...    Expected:
+    ...    - Job finished SUCCESS
+    ...    - All pods are running and ready
+    [Tags]    id:KAFKA-TC-0208    pipeline    lifecycle    kafka    jira:QA-914
+    Skip    Covered by e2e pipeline
+```
+
+- **In regular runs:** run with `--skip pipeline` (together with `--skip manual`).
+- **To list them:** `robot -i pipeline --dryrun`.
