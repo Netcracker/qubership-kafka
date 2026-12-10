@@ -8,14 +8,11 @@
 #     --build-arg GOPROXY=<mirror>/api/go \
 #     --build-arg GOSUMDB=off \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
-#     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-monitoring .
 ARG APK_REPO=""
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG GOSUMDB=sum.golang.org
 ARG PIP_INDEX_URL=https://pypi.org/simple
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
 FROM golang:1.27.2-alpine3.24 as builder
 
@@ -59,12 +56,8 @@ FROM telegraf:1.40.2-alpine
 
 ARG APK_REPO
 ARG PIP_INDEX_URL
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
-ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
-    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
-    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 
 ENV KAFKA_MONITORING_HOME=/opt/kafka-monitoring \
     KAFKA_CTL_CONFIG=/tmp/monitoring/kafkactl.yml \

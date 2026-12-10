@@ -6,23 +6,16 @@
 #   docker build \
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
-#     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-backup-daemon .
 ARG APK_REPO=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
 FROM ghcr.io/netcracker/qubership-backup-daemon-go:0.1.28
 
 ARG APK_REPO
 ARG PIP_INDEX_URL
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
-ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
-    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
-    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_BACKUP=/opt/kafka/backup-storage

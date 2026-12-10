@@ -6,23 +6,16 @@
 #   docker build \
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
-#     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-mirror-maker-monitoring .
 ARG APK_REPO=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
 FROM telegraf:1.40.2-alpine
 
 ARG APK_REPO
 ARG PIP_INDEX_URL
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
-ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
-    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
-    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 
 ENV KMM_MONITORING_HOME=/opt/kafka-mirror-maker-monitoring \
     MONITORING_LOGS=/tmp/monitoring/logs

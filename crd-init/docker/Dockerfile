@@ -6,23 +6,16 @@
 #   docker build \
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
-#     --build-arg PIP_TRUSTED_HOST=<mirror-host> \
 #     -t qubership-kafka-crd-init .
 ARG APK_REPO=""
 ARG PIP_INDEX_URL=https://pypi.org/simple
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
 FROM python:3.14.8-alpine3.24
 
 ARG APK_REPO
 ARG PIP_INDEX_URL
-ARG PIP_EXTRA_INDEX_URL
-ARG PIP_TRUSTED_HOST
 
-ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
-    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
-    PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 
 ENV CRD_INIT_HOME=/opt/crd-init
 USER 0
