@@ -76,3 +76,4 @@ jobs:
       dry-run: ${{ inputs.dry-run == true }}
       tags: ${{ inputs.tags || '' }}
       replace-symbol: ${{ inputs.replace-symbol || '_' }}
+      helm-template-extra-args: "--api-versions gateway.networking.k8s.io/v1 --api-versions networking.k8s.io/v1/Ingress"
