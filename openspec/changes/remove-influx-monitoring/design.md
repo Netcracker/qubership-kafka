@@ -21,10 +21,11 @@ The `kafka` chart carries the same schema and default `monitoringType: prometheu
 - One Prometheus render path, including when values or an already-stored CR say `influxdb`.
 - Schema validation of existing shared values files stays green without editing those files.
 - Operator ignores InfluxDB fields on objects that have not been upgraded yet.
+- Zabbix is not shipped. The template, robot tests, `ZabbixLibrary.py`, and docs that tell operators to configure Zabbix are removed. Helm keys that existing values files still set stay in the schema.
 
 **Non-Goals:**
 
-- Deleting Zabbix robot tests, `ZabbixLibrary.py`, `monitoring/zabbix/`, or `integrationTests.zabbixUrl` / `global.secrets.integrationTests.zabbix` from values and schema.
+- Deleting `integrationTests.zabbixUrl` or `global.secrets.integrationTests.zabbix` from values or schema.
 - Removing `data_format = "influx"` or rewriting exec plugins.
 - A new API version, a CRD enum, or pruning `monitoringType` / `smDbHost` / `smDbName` from the Go types.
 - Turning `influxdb` into a hard schema error.
@@ -67,11 +68,30 @@ Run `make generate` / `make manifests` only if the field comment is copied into 
 
 Conditions that today check `global.monitoringType == "prometheus"` for `PROMETHEUS_URL`, the test secret projection, and the pod checksum treat "monitoring installed" as enough. The block that sets `ZABBIX_URL` and `CLOUD_DB` only when `global.monitoringType` is `influxdb` is removed, including the `zabbix-user` / `zabbix-password` projection in the integration-test secret.
 
-`CLOUD_DB` is `smDbName`. Leaving that block would keep publishing the Influx database name into the test pod for every shared values file that still says `influxdb`. Zabbix parameters stay in values and schema so those files still validate; the chart no longer reads them. The robot suite files are not part of this change.
+`CLOUD_DB` is `smDbName`. Leaving that block would keep publishing the Influx database name into the test pod for every shared values file that still says `influxdb`. Zabbix parameters stay in values and schema so those files still validate; the chart no longer reads them. Removing the Zabbix template, tests, and library is Decision 6.
 
 ### Decision 5: Demo stack drops the InfluxDB service
 
 `demo/monitoring/docker-compose.yml` runs InfluxDB 1.8 and points `kafka-monitoring` at it with `SM_DB_*`. Remove that service, those env vars, and the Grafana Influx datasource. Leave the monitoring container on the Prometheus client port `8096`. Do not rewrite product Grafana dashboards into the demo if they are Influx queries; the demo no longer claims an Influx destination.
+
+### Decision 6: Remove the Zabbix product; keep the Helm keys
+
+Zabbix is not a supported monitoring path. Delete:
+
+- `monitoring/zabbix/` (the importable template)
+- `integration-tests/robot/tests/kafka/zabbix/`
+- `integration-tests/robot/tests/shared/lib/ZabbixLibrary.py`
+- `pyzabbix` from `integration-tests/docker/requirements.txt`
+- User-facing instructions that tell operators to import the template, set a Zabbix URL, or run `zabbix` / `kafka_zabbix` tags
+
+Keep these keys, and describe them as accepted and ignored:
+
+- `global.secrets.integrationTests.zabbix.username` and `.password` in both charts' `values.schema.json`, and the empty defaults already present in `kafka-service` `values.yaml`
+- `integrationTests.zabbixUrl` in `kafka-service` `values.yaml` and `values.schema.json`
+
+The `kafka` chart has no `zabbixUrl` property. Its root schema sets `additionalProperties: true`, so a shared values file that still sets `integrationTests.zabbixUrl` validates there. On `kafka-service`, `integrationTests` sets `additionalProperties: false`, so deleting `zabbixUrl` rejects every values file that still has the key. The secret object allows extra properties, but the named `zabbix` object stays in both schemas so both charts keep the same type checks. Templates do not read the keys. Decision 4 already stopped projecting `ZABBIX_URL` and `zabbix-user` / `zabbix-password`.
+
+**Alternative:** Delete the keys and require every values file to drop them. Rejected. That is the same install break Decision 1 avoids for `smDb*`.
 
 ## Risks / Trade-offs
 
@@ -80,13 +100,15 @@ Conditions that today check `global.monitoringType == "prometheus"` for `PROMETH
 - [Helm upgrade rewrites `monitoringType` on the CR from `influxdb` to `prometheus`] → Intended. Operator already ignores `influxdb` if the CR is applied before the chart rewrite.
 - [Deleting a whole `if influxdb` / `else` by mistake drops the Prometheus output or `data_format = "influx"`] → Delete only the Influx branch. Keep the `else` body and every `data_format = "influx"` on exec inputs. `helm template` with `monitoringType: influxdb` must show `outputs.prometheus_client` and must not show `outputs.influxdb`.
 - [Two schemas drift] → Edit `kafka` and `kafka-service` `values.schema.json` in the same change. Descriptions may change; enum members and property names may not.
+- [A values file still sets `zabbixUrl` and the Zabbix secret, so a reader thinks Zabbix tests run] → `docs/public/installation.md` and the schema descriptions say the keys are accepted and ignored. The test pod has no `ZABBIX_URL` and no `zabbix-user` / `zabbix-password`.
 
 ## Migration Plan
 
 1. Upgrade the chart. Existing values files that set `monitoringType: influxdb` and `smDb*` need no edit.
 2. Confirm the monitoring pod listens on `8096` and has no `SM_DB_*` env. InfluxDB stops receiving metrics. Prometheus scrape, ServiceMonitor, and rules appear even if the values type is still `influxdb`.
-3. Rollback by deploying the previous chart. Stored `smDb*` fields remain valid for that chart.
+3. Values files that still set `integrationTests.zabbixUrl` or `global.secrets.integrationTests.zabbix` need no edit. Zabbix tests and the Zabbix template are no longer in the distribution. Prometheus alerts are the alarm path.
+4. Rollback by deploying the previous chart. Stored `smDb*` fields remain valid for that chart. The Zabbix keys remain valid for this chart too.
 
 ## Open Questions
 
-None. Schema compatibility is fixed by Decision 1. Zabbix source files stay; only the Influx-gated test env is removed.
+None. Schema compatibility for InfluxDB keys is fixed by Decision 1. Schema compatibility for Zabbix keys is fixed by Decision 6.

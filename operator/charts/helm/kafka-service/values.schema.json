@@ -895,9 +895,18 @@
                 "zabbix": {
                   "type": "object",
                   "additionalProperties": true,
+                  "description": "Accepted and ignored. Formerly credentials for Zabbix integration tests.",
                   "properties": {
-                    "username": { "type": "string", "default": "" },
-                    "password": { "type": "string", "default": "" }
+                    "username": {
+                      "type": "string",
+                      "default": "",
+                      "description": "Accepted and ignored. Formerly the Zabbix username for integration tests."
+                    },
+                    "password": {
+                      "type": "string",
+                      "default": "",
+                      "description": "Accepted and ignored. Formerly the Zabbix password for integration tests."
+                    }
                   }
                 },
                 "idp": {
@@ -1502,7 +1511,11 @@
         "kafkaPvNames": { "type": "string", "default": "pv-1,pv-2,pv-3" },
         "kafkaVolumeSize": { "type": "string", "default": "2" },
         "identityProviderUrl": { "type": "string", "default": "" },
-        "zabbixUrl": { "type": "string", "default": "" },
+        "zabbixUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Accepted and ignored. Formerly the Zabbix URL for integration tests."
+        },
         "backupDaemonHost": { "type": "string", "default": "kafka-backup-daemon" },
         "prometheusUrl": { "type": "string", "default": "" },
         "resources": { "$ref": "#/$defs/resourceRequirements" },
