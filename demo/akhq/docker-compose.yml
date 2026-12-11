@@ -1,13 +1,13 @@
 version: '2'
 services:
   zookeeper:
-    image: ghcr.io/netcracker/qubership-docker-zookeeper:main
+    image: ghcr.io/netcracker/qubership-docker-zookeeper:main@sha256:1610cf123440883bc26dbc70b0de9027d2af1457a2cd821e4f5a418c786f95b8
     ports:
       - 2181:2181
 #    volumes:
 #      - ./zk-data:/var/opt/zookeeper/data
   kafka-1:
-    image: ghcr.io/netcracker/qubership-docker-kafka:main
+    image: ghcr.io/netcracker/qubership-docker-kafka:main@sha256:fe0fb45dacfb42d6165cd50c811f57c18eb791fd44404a5b9c98a4ff1c3f1271
     ports:
       - 9094:9094
     links:
@@ -27,7 +27,7 @@ services:
       - EXTERNAL_HOST_NAME=localhost
       - EXTERNAL_PORT=9094
   kafka-2:
-    image: ghcr.io/netcracker/qubership-docker-kafka:main
+    image: ghcr.io/netcracker/qubership-docker-kafka:main@sha256:fe0fb45dacfb42d6165cd50c811f57c18eb791fd44404a5b9c98a4ff1c3f1271
     ports:
       - 9095:9094
     links:
@@ -47,7 +47,7 @@ services:
       - EXTERNAL_HOST_NAME=localhost
       - EXTERNAL_PORT=9095
   kafka-3:
-    image: ghcr.io/netcracker/qubership-docker-kafka:main
+    image: ghcr.io/netcracker/qubership-docker-kafka:main@sha256:fe0fb45dacfb42d6165cd50c811f57c18eb791fd44404a5b9c98a4ff1c3f1271
     ports:
       - 9096:9094
     links:
@@ -67,7 +67,7 @@ services:
       - EXTERNAL_HOST_NAME=localhost
       - EXTERNAL_PORT=9096
   akhq:
-    image: ghcr.io/netcracker/qubership-docker-akhq:main
+    image: ghcr.io/netcracker/qubership-docker-akhq:main@sha256:e27b43c021b68742d883f5bf3b612bdf649a861b0ebecfc9ca146302243e2ca1
     ports:
       - 8080:8080
     links:
