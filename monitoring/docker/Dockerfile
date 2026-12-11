@@ -1,4 +1,24 @@
+# Registry and mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base images
+# resolve through the Docker daemon registry mirror and stay literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     --build-arg GOPROXY=<mirror>/api/go \
+#     --build-arg GOSUMDB=off \
+#     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
+#     -t qubership-kafka-monitoring .
+#
+# APK_REPO is used by both stages, so its default stays in the global scope and
+# each stage imports it.
+ARG APK_REPO=""
+
 FROM golang:1.27.2-alpine3.24 as builder
+
+ARG APK_REPO
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
@@ -10,6 +30,13 @@ RUN go mod download
 
 # Copy the go source
 COPY main.go main.go
+
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 # Install misc tools
 RUN set -x \
@@ -23,6 +50,9 @@ RUN set -x \
 RUN GOOS=linux GOARCH=amd64 GO111MODULE=on go build -tags musl -a -o additional-metrics main.go
 
 FROM telegraf:1.40.2-alpine
+
+ARG APK_REPO
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KAFKA_MONITORING_HOME=/opt/kafka-monitoring \
     KAFKA_CTL_CONFIG=/tmp/monitoring/kafkactl.yml \
@@ -42,9 +72,12 @@ RUN chmod +x /docker-entrypoint.sh
 
 
 
-# Set the Alpine version to 3.24
-RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/main" > /etc/apk/repositories && \
-    echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 
 RUN set -x \
@@ -63,7 +96,9 @@ RUN set -x \
 # Upgrade all tools to avoid vulnerabilities
 RUN set -x && apk upgrade --no-cache --available
 
-RUN rm /usr/lib/python3.14/EXTERNALLY-MANAGED
+# The marker path follows the Python version the base image ships, so -f keeps
+# this step valid when no marker is present.
+RUN rm -f /usr/lib/python3*/EXTERNALLY-MANAGED
 
 # Install misc tools
 RUN set -x \

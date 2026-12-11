@@ -1,12 +1,28 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base image
+# resolves through the Docker daemon registry mirror and stays literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
+#     -t qubership-kafka-integration-tests .
 FROM ghcr.io/netcracker/qubership-docker-integration-tests:0.6.1
+
+ARG APK_REPO=""
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
     DISTR_DIR=/tmp/deps \
     SERVICE_CHECKER_SCRIPT=${ROBOT_HOME}/kafka_pods_checker.py \
     SERVICE_CHECKER_SCRIPT_TIMEOUT=600
 
-RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/main" > /etc/apk/repositories && \
-    echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 RUN mkdir -p ${ROBOT_HOME} \
     && mkdir -p ${ROBOT_OUTPUT}
