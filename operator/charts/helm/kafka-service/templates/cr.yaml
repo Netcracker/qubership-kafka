@@ -29,8 +29,9 @@ spec:
       {{- toYaml . | nindent 6 -}}
   {{- end }}
     defaultLabels:
-      {{- include "kafka-services.defaultLabels" . | nindent 6 }}
-      app.kubernetes.io/managed-by: operator
+      {{- $defaultLabels := include "kafka-services.defaultLabels" . | fromYaml }}
+      {{- $_ := set $defaultLabels "app.kubernetes.io/managed-by" "operator" }}
+      {{- toYaml $defaultLabels | nindent 6 }}
       app.kubernetes.io/managed-by-operator: {{ template "kafka.name" . }}-service-operator
     kafkaSaslMechanism: {{ template "kafka-service.saslMechanism" . }}
     kafkaSsl:
