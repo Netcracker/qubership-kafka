@@ -8,20 +8,14 @@
 #     --build-arg GOPROXY=<mirror>/api/go \
 #     --build-arg GOSUMDB=off \
 #     -t qubership-kafka-operator .
-ARG APK_REPO=""
-ARG GOPROXY=https://proxy.golang.org,direct
-ARG GOSUMDB=sum.golang.org
 
 # Build the manager binary
 FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine3.24 as builder
 ARG BUILDPLATFORM
 ARG TARGETOS
 ARG TARGETARCH
-ARG GOPROXY
-ARG GOSUMDB
-
-ENV GOPROXY=${GOPROXY} \
-    GOSUMDB=${GOSUMDB}
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
@@ -48,7 +42,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GO111MODULE=on go build 
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM alpine:3.24
 
-ARG APK_REPO
+ARG APK_REPO=""
 
 ENV USER_UID=1001 \
     USER_NAME=kafka-service-operator \

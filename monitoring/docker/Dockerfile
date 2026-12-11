@@ -9,19 +9,16 @@
 #     --build-arg GOSUMDB=off \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-monitoring .
+#
+# APK_REPO is used by both stages, so its default stays in the global scope and
+# each stage imports it.
 ARG APK_REPO=""
-ARG GOPROXY=https://proxy.golang.org,direct
-ARG GOSUMDB=sum.golang.org
-ARG PIP_INDEX_URL=https://pypi.org/simple
 
 FROM golang:1.27.2-alpine3.24 as builder
 
 ARG APK_REPO
-ARG GOPROXY
-ARG GOSUMDB
-
-ENV GOPROXY=${GOPROXY} \
-    GOSUMDB=${GOSUMDB}
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
@@ -55,9 +52,7 @@ RUN GOOS=linux GOARCH=amd64 GO111MODULE=on go build -tags musl -a -o additional-
 FROM telegraf:1.40.2-alpine
 
 ARG APK_REPO
-ARG PIP_INDEX_URL
-
-ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KAFKA_MONITORING_HOME=/opt/kafka-monitoring \
     KAFKA_CTL_CONFIG=/tmp/monitoring/kafkactl.yml \

@@ -6,13 +6,12 @@
 #   docker build \
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     -t qubership-docker-kafka-lag-exporter .
-ARG APK_REPO=""
 
 FROM docker.io/danielqsj/kafka-exporter:v1.10.0 AS builder
 
 FROM alpine:3.24
 
-ARG APK_REPO
+ARG APK_REPO=""
 
 RUN set -eu; \
     if [ -n "$APK_REPO" ]; then \

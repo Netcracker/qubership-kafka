@@ -7,15 +7,10 @@
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-integration-tests .
-ARG APK_REPO=""
-ARG PIP_INDEX_URL=https://pypi.org/simple
-
 FROM ghcr.io/netcracker/qubership-docker-integration-tests:0.6.1
 
-ARG APK_REPO
-ARG PIP_INDEX_URL
-
-ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+ARG APK_REPO=""
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
     DISTR_DIR=/tmp/deps \

@@ -6,11 +6,10 @@
 #   docker build \
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     -t qubership-docker-akhq .
-ARG APK_REPO=""
 
 FROM eclipse-temurin:25-jdk-alpine-3.24
 
-ARG APK_REPO
+ARG APK_REPO=""
 
 USER 0:0
 

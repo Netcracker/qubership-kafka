@@ -7,15 +7,10 @@
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-mirror-maker-monitoring .
-ARG APK_REPO=""
-ARG PIP_INDEX_URL=https://pypi.org/simple
-
 FROM telegraf:1.40.2-alpine
 
-ARG APK_REPO
-ARG PIP_INDEX_URL
-
-ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+ARG APK_REPO=""
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KMM_MONITORING_HOME=/opt/kafka-mirror-maker-monitoring \
     MONITORING_LOGS=/tmp/monitoring/logs

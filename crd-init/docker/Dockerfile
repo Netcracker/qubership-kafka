@@ -7,15 +7,10 @@
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-crd-init .
-ARG APK_REPO=""
-ARG PIP_INDEX_URL=https://pypi.org/simple
-
 FROM python:3.14.8-alpine3.24
 
-ARG APK_REPO
-ARG PIP_INDEX_URL
-
-ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+ARG APK_REPO=""
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV CRD_INIT_HOME=/opt/crd-init
 USER 0

@@ -7,15 +7,10 @@
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-backup-daemon .
-ARG APK_REPO=""
-ARG PIP_INDEX_URL=https://pypi.org/simple
-
 FROM ghcr.io/netcracker/qubership-backup-daemon-go:0.1.28
 
-ARG APK_REPO
-ARG PIP_INDEX_URL
-
-ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+ARG APK_REPO=""
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_BACKUP=/opt/kafka/backup-storage
