@@ -66,10 +66,9 @@ spec:
         {{ .Values.backupDaemon.tolerations | toYaml | indent 8 | trim }}
       {{- end }}
       securityContext:
-        {{- include "kafka-service.globalPodSecurityContext" . | nindent 8 }}
-        {{- with .Values.backupDaemon.securityContext }}
-        {{- toYaml . | nindent 8 -}}
-        {{- end }}
+        {{- $podSecurityContext := include "kafka-service.globalPodSecurityContext" . | fromYaml }}
+        {{- $podSecurityContext = mergeOverwrite $podSecurityContext (.Values.backupDaemon.securityContext | default dict) }}
+        {{- toYaml $podSecurityContext | nindent 8 }}
         {{- if and (ne (.Values.INFRA_KAFKA_FS_GROUP | toString) "<nil>") .Values.global.cloudIntegrationEnabled }}
         fsGroup: {{ .Values.INFRA_KAFKA_FS_GROUP }}
         {{- end }}

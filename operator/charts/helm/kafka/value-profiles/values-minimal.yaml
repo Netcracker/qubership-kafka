@@ -1,0 +1,15 @@
+global:
+  secrets:
+    kafka:
+      adminUsername: admin
+      adminPassword: admin
+      clientUsername: client
+      clientPassword: client
+
+kafka:
+  storage:
+    className:
+      - standard
+
+groupMigration:
+  enabled: false
