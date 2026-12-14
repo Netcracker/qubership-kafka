@@ -19,6 +19,7 @@ Deploy Kafka In Active-Standby Mode
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0033  manual  kafka  availability  jira:CPCAP-13074
+    ...  spec:availability/disaster-recovery/site-mode/active-standby-pair-replicates
     Skip  Manual test, steps in documentation
 
 Check Replication Between Active And Standby Side
@@ -36,6 +37,7 @@ Check Replication Between Active And Standby Side
     ...  - 3. Topic and data were added
     ...  - 5. Topic successfully moved to standby side
     [Tags]  id:KAFKA-TC-0034  manual  kafka  availability  jira:CPCAP-13075
+    ...  spec:availability/disaster-recovery/site-mode/active-standby-pair-replicates
     Skip  Manual test, steps in documentation
 
 Check Topics Config Replication Via Backup Daemon
@@ -51,6 +53,7 @@ Check Topics Config Replication Via Backup Daemon
     ...  Expected:
     ...  TODO: missing in CPCAP-13076
     [Tags]  id:KAFKA-TC-0035  manual  kafka  availability  jira:CPCAP-13076
+    ...  spec:availability/disaster-recovery/topic-configuration-backup-mode/topics-created-on-the-old-active-side-exist-after-switchover
     Skip  Manual test, steps in documentation
 
 Switchover For Kafka. Change Active And Standby Site
@@ -71,4 +74,6 @@ Switchover For Kafka. Change Active And Standby Site
     ...  - 3. Mode changed to standby. KMM pod created
     ...  - 5. Topic moved
     [Tags]  id:KAFKA-TC-0036  manual  kafka  availability  jira:CPCAP-13077
+    ...  spec:availability/disaster-recovery/switchover/switchover-waits-for-replication
+    ...  spec:availability/disaster-recovery/site-mode/mirror-maker-is-stopped-on-the-active-side
     Skip  Manual test, steps in documentation

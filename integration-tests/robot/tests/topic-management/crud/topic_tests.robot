@@ -4,7 +4,7 @@ ${OPERATION_RETRY_COUNT}     10
 ${OPERATION_RETRY_INTERVAL}  2s
 
 *** Settings ***
-Metadata  Capability  topic-management
+Metadata  Capability  topic-management/topic-lifecycle
 Resource  ../../shared/keywords.robot
 Suite Setup  Setup
 Suite Teardown  Cleanup
@@ -38,6 +38,7 @@ Cleanup
 *** Test Cases ***
 Test Topic Creation
     [Tags]  id:KAFKA-TC-0020  topic_management  kafka_crud  kafka  jira:CPCAP-13053
+    ...  spec:topic-management/topic-lifecycle/topic-creation/topic-is-created-with-requested-partitions
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Absence of Topic
     Create Topic  ${admin}  ${TOPIC_NAME}  ${1}  ${1}
@@ -46,6 +47,7 @@ Test Topic Creation
 
 Test Topic Change
     [Tags]  id:KAFKA-TC-0021  topic_management  kafka_crud  kafka  jira:CPCAP-13054
+    ...  spec:topic-management/topic-lifecycle/partition-increase/partition-count-is-increased
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Amount Of Partitions  ${1}
     Create Partitions  ${admin}  ${TOPIC_NAME}  ${3}
@@ -54,6 +56,7 @@ Test Topic Change
 
 Test Topic Deletion
     [Tags]  id:KAFKA-TC-0022  topic_management  kafka_crud  kafka  jira:CPCAP-13055
+    ...  spec:topic-management/topic-lifecycle/topic-deletion/deleted-topic-disappears-from-topic-list
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Existence of Topic
     Delete Topic  ${admin}  ${TOPIC_NAME}

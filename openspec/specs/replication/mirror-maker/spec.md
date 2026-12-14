@@ -1,0 +1,156 @@
+# Spec
+
+## Purpose
+
+Applications deployed across datacenters need the same topics in each of them, and a standby site needs a copy of
+the active site's data. Kafka Mirror Maker 2 (KMM), installed by the `kafka-service` chart, copies topics and
+messages between Kafka clusters in different datacenters. The operator builds its configuration from the
+`mirrorMaker` parameters.
+
+## Requirements
+
+### Requirement: Mirror Maker deployment
+
+With `mirrorMaker.install: true` (default `false`), the operator SHALL write the KMM configuration to a config map and
+create one Deployment and Service named `<cluster>-<KafkaService name>-mirror-maker`. When `mirrorMaker.regionName` is
+set, it SHALL create the deployment only for the cluster with that name; otherwise it SHALL create one for each
+cluster in `mirrorMaker.clusters`. A change of the KMM configuration or of its secret SHALL roll out the deployments
+again.
+
+#### Scenario: Region deployment runs only for its own cluster
+
+- **WHEN** KMM is installed with three clusters and `regionName` naming one of them
+- **THEN** exactly one KMM deployment exists, for the named cluster
+
+#### Scenario: Changed configuration restarts Mirror Maker
+
+- **WHEN** the KMM configuration changes
+- **THEN** the KMM pods are recreated with the new configuration
+
+### Requirement: Cluster connections
+
+Each entry of `mirrorMaker.clusters` SHALL define a cluster by `name` and `bootstrapServers`. When `username` and
+`password` are set, KMM SHALL authenticate with SASL using `saslMechanism` (SCRAM or PLAIN). When `enableSsl` is
+`true`, KMM SHALL connect with TLS, trusting the certificates in `sslSecretName`.
+
+#### Scenario: Mirror Maker connects to a TLS cluster with SCRAM
+
+- **WHEN** a cluster entry has credentials, `saslMechanism: SCRAM-SHA-512`, `enableSsl: true` and a CA secret
+- **THEN** KMM connects to that cluster and replicates its topics
+
+#### Scenario: Unreachable cluster does not stop the others
+
+- **WHEN** one cluster entry names a `bootstrapServers` that cannot be reached
+- **THEN** replication between the reachable clusters continues and the failure is visible in the KMM container log
+
+### Requirement: Replication flows
+
+The configuration SHALL list all clusters. When `regionName` is set, it SHALL set `target.dc` to the region and
+define a flow from every other cluster to the region; otherwise it SHALL define a flow for every ordered pair of
+clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` (default `false`) or
+disaster-recovery replication through Mirror Maker is enabled (see `availability/disaster-recovery`). When the KMM
+configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics to replicate.
+
+#### Scenario: Region receives topics from other clusters
+
+- **WHEN** replication flows are enabled with `regionName` set and a topic matching `topicsToReplicate` is written in
+  another cluster
+- **THEN** the topic and its messages appear in the region's cluster
+
+#### Scenario: Flows are disabled by default
+
+- **WHEN** KMM is installed without `replicationFlowEnabled` and without disaster recovery
+- **THEN** every flow in the configuration is disabled and no topic is copied
+
+### Requirement: Replicated topic settings
+
+KMM internal and replicated topics SHALL be created with replication factor `mirrorMaker.replicationFactor`
+(default 3). `tasks.max` SHALL default to the replica count of the KMM deployment. The topic and group lists SHALL
+be refreshed every `mirrorMaker.refreshTopicsIntervalSeconds` and `mirrorMaker.refreshGroupsIntervalSeconds`
+seconds (both default 5). ACLs SHALL NOT be synchronized between clusters. KMM SHALL never delete topics in a
+target cluster.
+
+#### Scenario: Replicated topic gets the configured replication factor
+
+- **WHEN** a topic is replicated with `mirrorMaker.replicationFactor` left at its default
+- **THEN** the replicated topic in the target cluster has replication factor 3
+
+#### Scenario: ACLs are not replicated
+
+- **WHEN** a source topic has ACLs and is replicated
+- **THEN** the target cluster has no ACL for the replicated topic
+
+### Requirement: Replicated topic names
+
+When `mirrorMaker.replicationPrefixEnabled` is `true` (default) and disaster-recovery replication is disabled, a
+replicated topic SHALL be named `<source cluster>.<topic>`. Otherwise KMM SHALL use the identity replication policy and
+keep the source topic name.
+
+#### Scenario: Replicated topic gets the source prefix
+
+- **WHEN** topic `orders` is replicated from cluster `dc2` with the default prefix setting
+- **THEN** the target cluster has topic `dc2.orders`
+
+#### Scenario: Replicated topic keeps its name without prefix
+
+- **WHEN** `replicationPrefixEnabled` is `false` and topic `orders` is replicated
+- **THEN** the target cluster has topic `orders`
+
+### Requirement: Repeated replication
+
+When `mirrorMaker.repeatedReplication` is `false` (default), KMM SHALL NOT replicate topics whose names start with a
+cluster prefix (`<cluster>.`), internal topics and topics starting with `__`, so that a topic is not copied onwards
+from the cluster it was copied into. When it is `true`, these topics SHALL NOT be excluded.
+
+#### Scenario: Replicated topic is not replicated again
+
+- **WHEN** cluster `dc1` has topic `dc2.orders` replicated from `dc2` and repeated replication is off
+- **THEN** `dc2.orders` is not copied from `dc1` to `dc3`
+
+#### Scenario: Repeated replication can be enabled
+
+- **WHEN** cluster `dc1` has topic `dc2.orders` and `mirrorMaker.repeatedReplication` is `true`
+- **THEN** `dc1.dc2.orders` appears in `dc3`
+
+### Requirement: Mirror Maker properties from environment variables
+
+Native property names in `mirrorMaker.config` are covered by `configuration/native-config`. A container variable
+`CONF_<NAME>` SHALL set property `<name>`, `<CLUSTER>_CONF_<NAME>` SHALL set `<cluster>.<name>`, and
+`<SOURCE>_<TARGET>_CONF_<NAME>` SHALL set `<source>-><target>.<name>`, with `_` turned into `.` and names lowercased.
+
+#### Scenario: Flow property from an environment variable
+
+- **WHEN** `mirrorMaker.environmentVariables` contains `SOURCE_TARGET_CONF_EMIT_HEARTBEATS_ENABLED=false`
+- **THEN** the effective KMM configuration has `source->target.emit.heartbeats.enabled = false`
+
+### Requirement: Message transformations
+
+`mirrorMaker.transformation` SHALL add Kafka Connect single message transformations and predicates to every enabled
+flow, when the KMM configurator is disabled. The placeholder `${replication_prefix}` in their parameters SHALL be
+replaced by `<source cluster>.` when prefixed names are used and by an empty string otherwise. The KMM image SHALL
+provide the transformation `HeaderFilter`, which includes or excludes (`filter.type`) records that carry any of the
+listed headers (`key` or `key=value`) on the listed topics or topic regexes.
+
+#### Scenario: Records with an excluded header are not replicated
+
+- **WHEN** a `HeaderFilter` with `filter.type: exclude` and header `heartbeat` is configured for a topic, and records
+  with and without that header are written
+- **THEN** only the records without the header reach the target cluster
+
+#### Scenario: Include filter keeps only matching records
+
+- **WHEN** a `HeaderFilter` with `filter.type: include` and header `keep` is configured for a topic, and records with
+  and without that header are written
+- **THEN** only the records carrying the header reach the target cluster
+
+## Known Issues
+
+These describe current behaviour that is considered wrong or incomplete. They are not requirements.
+
+- `mirrorMaker.repeatedReplication`, `mirrorMaker.refreshTopicsIntervalSeconds` and
+  `mirrorMaker.refreshGroupsIntervalSeconds` are read by the chart and documented, but are missing from
+  `values.yaml`, so they are not discoverable from the chart's own defaults.
+- `docs/public/replication.md` and `docs/public/kmmConfigurator.md` give the header filter class as
+  `com.qubership.kafka.mirror.extension.HeaderFilter`. The extension ships
+  `com.netcracker.kafka.mirror.extension.HeaderFilter` and `org.qubership.kafka.mirror.extension.HeaderFilter`; no
+  `com.qubership` class exists.

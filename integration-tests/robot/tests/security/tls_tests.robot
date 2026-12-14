@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation  Kafka service with TLS.
-Metadata  Capability  security
+Metadata  Capability  security/tls
 
 *** Test Cases ***
 Clean Install Latest Sprint TLS ZooKeeper TLS
@@ -16,6 +16,8 @@ Clean Install Latest Sprint TLS ZooKeeper TLS
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     [Tags]  id:KAFKA-TC-0057  pipeline  security  kafka  jira:CPCAP-13035
+    ...  spec:security/tls/encrypted-client-connections/tls-client-connects-on-9092
+    ...  spec:security/tls/tls-for-zookeeper-and-service-apis/brokers-connect-to-a-tls-only-zookeeper
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint DRD TLS Secrets
@@ -30,6 +32,7 @@ Clean Install Latest Sprint DRD TLS Secrets
     ...  Expected:
     ...  - Job - Finished: SUCCESS
     [Tags]  id:KAFKA-TC-0058  pipeline  security  kafka  jira:CPCAP-13039
+    ...  spec:security/tls/tls-for-zookeeper-and-service-apis/disaster-recovery-api-over-https
     Skip  Covered by e2e pipeline
 
 Upgrade Latest Sprint DRD TLS Certs
@@ -42,6 +45,7 @@ Upgrade Latest Sprint DRD TLS Certs
     ...  Expected:
     ...  TODO: missing in CPCAP-13036
     [Tags]  id:KAFKA-TC-0059  pipeline  security  kafka  jira:CPCAP-13036
+    ...  spec:security/tls/tls-for-zookeeper-and-service-apis/disaster-recovery-api-over-https
     Skip  Covered by e2e pipeline
 
 Migration From Previous Sprint Non-TLS To Latest Sprint TLS
@@ -57,4 +61,5 @@ Migration From Previous Sprint Non-TLS To Latest Sprint TLS
     ...  - Certificates were generated automatically
     ...  - AT passed
     [Tags]  id:KAFKA-TC-0060  pipeline  security  kafka  jira:CPCAP-13033
+    ...  spec:security/tls/certificate-sources/existing-installation-is-switched-to-tls
     Skip  Covered by e2e pipeline

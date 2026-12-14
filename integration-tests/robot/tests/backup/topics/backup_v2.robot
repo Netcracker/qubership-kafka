@@ -16,7 +16,7 @@ ${RETRY_INTERVAL}                    10s
 ${SLEEP}                             5s
 
 *** Settings ***
-Metadata  Capability  backup
+Metadata  Capability  backup/backup-storage
 Library  RequestsLibrary
 Library  OperatingSystem
 Resource  ../../shared/keywords.robot
@@ -184,6 +184,7 @@ Check Consumed Message
 *** Test Cases ***
 V2 Backup Uses Default S3 Alias Container
     [Tags]  id:KAFKA-TC-0018  kafka  backup  backup_v2  backup_v2_aliases
+    ...  spec:backup/backup-storage/s3-aliases-and-the-version-2-api/version-2-backup-goes-to-the-default-alias-bucket
     ${backup_id}=  Set Variable  ${None}
     ${restore_id}=  Set Variable  ${None}
     Ensure S3 Aliases Config Available

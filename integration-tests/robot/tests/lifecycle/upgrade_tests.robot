@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation  Upgrade of Kafka service.
-Metadata  Capability  lifecycle
+Metadata  Capability  lifecycle/upgrade
 
 *** Test Cases ***
 Upgrade From Previous Sprint To Latest Sprint
@@ -20,6 +20,7 @@ Upgrade From Previous Sprint To Latest Sprint
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0050  pipeline  lifecycle  kafka  jira:CPCAP-13030
+    ...  spec:lifecycle/upgrade/rolling-upgrade/upgrade-from-an-earlier-release
     Skip  Covered by e2e pipeline
 
 Upgrade From N1 Release To Latest Sprint
@@ -39,6 +40,7 @@ Upgrade From N1 Release To Latest Sprint
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0051  pipeline  lifecycle  kafka  jira:CPCAP-13046
+    ...  spec:lifecycle/upgrade/rolling-upgrade/upgrade-from-an-earlier-release
     Skip  Covered by e2e pipeline
 
 Upgrade From N2 Release To Latest Sprint
@@ -58,6 +60,7 @@ Upgrade From N2 Release To Latest Sprint
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0052  pipeline  lifecycle  kafka  jira:CPCAP-13048
+    ...  spec:lifecycle/upgrade/rolling-upgrade/upgrade-from-an-earlier-release
     Skip  Covered by e2e pipeline
 
 Upgrade Latest Sprint Diff Params
@@ -77,6 +80,7 @@ Upgrade Latest Sprint Diff Params
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0053  pipeline  lifecycle  kafka  jira:CPCAP-13032
+    ...  spec:lifecycle/upgrade/rolling-upgrade/upgrade-with-changed-parameters
     Skip  Covered by e2e pipeline
 
 Upgrade From Previous Sprint To Latest Sprint S3
@@ -96,6 +100,7 @@ Upgrade From Previous Sprint To Latest Sprint S3
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0054  pipeline  lifecycle  kafka  jira:CPCAP-13044
+    ...  spec:lifecycle/upgrade/rolling-upgrade/upgrade-from-an-earlier-release
     Skip  Covered by e2e pipeline
 
 Upgrade From Previous Sprint To Latest Sprint Restricted
@@ -119,4 +124,5 @@ Upgrade From Previous Sprint To Latest Sprint Restricted
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     [Tags]  id:KAFKA-TC-0055  pipeline  lifecycle  kafka  jira:CPCAP-13049
+    ...  spec:lifecycle/installation/restricted-installation/install-with-pre-created-roles-and-crds
     Skip  Covered by e2e pipeline
