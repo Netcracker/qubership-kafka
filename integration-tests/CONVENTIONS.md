@@ -67,7 +67,8 @@ Topic Is Created With Requested Partitions
 
 Run selections such as smoke or full are defined as profiles over area tags, not as tags on tests.
 
-Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `spec:` and `jira:`.
+Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `spec:` and `jira:`, plus
+`test:retry(N)`, which the RetryFailed listener reads to rerun a flaky test.
 
 **Slug rule for `spec:` tags:**
 1. Take the requirement or scenario name and lowercase it.
@@ -76,6 +77,30 @@ Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `s
 
 For example, `Invalid entry is skipped; valid entries still applied` becomes
 `invalid-entry-is-skipped-valid-entries-still-applied`.
+
+## Verification
+
+Run the tag check after adding or changing tests or specs, and fix every error it prints:
+
+```sh
+pip install robotframework
+python3 .github/scripts/check_test_tags.py
+```
+
+It checks that:
+
+- every test has exactly one `id:KAFKA-TC-NNNN` tag, and no ID is used twice;
+- every test has exactly one domain tag, the one of its suite's `Metadata Capability`;
+- every suite's `Metadata Capability` is a domain or an existing spec;
+- tags are lowercase `snake_case`, `key:value` tags use only the keys above, and `jira:` tags look like
+  `jira:QA-913`;
+- no test is both `manual` and `pipeline`, and those tests have `Steps:` and `Expected:` in `[Documentation]`
+  and `Skip` as their body;
+- every `spec:` tag names a spec, requirement and scenario that exists.
+
+Scenarios are looked up in `openspec/specs/` and in the delta specs of active changes (not under
+`openspec/changes/archive/`), so a test can link to a scenario its change adds before the change is archived. Once a
+change that removes or renames a scenario is archived, tests that still link to the old name fail.
 
 ## Manual test cases
 

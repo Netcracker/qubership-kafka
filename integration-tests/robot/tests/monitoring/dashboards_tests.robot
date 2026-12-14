@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation  Kafka and backup daemon Grafana dashboards.
-Metadata  Capability  monitoring
+Metadata  Capability  monitoring/dashboards
 
 *** Test Cases ***
 Check Kafka Backup-Daemon Health In Grafana
@@ -40,4 +40,5 @@ Kafka Monitoring In Grafana
     ...  - 8. All pods are down
     ...  - 10. All pods are up and all widgets have actual data
     [Tags]  id:KAFKA-TC-0061  pipeline  monitoring  kafka  jira:CPCAP-13071
+    ...  spec:monitoring/dashboards/kafka-monitoring-dashboard/dashboard-shows-broker-failures
     Skip  Covered by e2e pipeline

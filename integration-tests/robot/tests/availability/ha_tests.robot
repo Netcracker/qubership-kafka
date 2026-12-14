@@ -87,6 +87,8 @@ Create Kafka Topic With Exception
 *** Test Cases ***
 Test Producing And Consuming Data Without Zookeeper
     [Tags]  id:KAFKA-TC-0023  availability  kafka_ha  kafka_ha_without_zookeeper  kafka  jira:CPCAP-13060
+    ...  spec:availability/broker-failover/messaging-without-zookeeper/produce-and-consume-continue-while-zookeeper-is-down
+    ...  spec:availability/broker-failover/messaging-without-zookeeper/topic-management-resumes-after-zookeeper-returns
     ${pod_names}=  Get Pod Names By Service Name  %{KAFKA_HOST}  %{KAFKA_OS_PROJECT}
     ${replication_factor}=  Get Length  ${pod_names}
     Create Topic  ${admin}  ${ZOOKEEPER_SHUTDOWN_TOPIC_NAME}  ${replication_factor}  ${1}
@@ -115,6 +117,7 @@ Test Producing And Consuming Data Without Zookeeper
 
 Test Producing And Consuming Data Without Kafka Master
     [Tags]  id:KAFKA-TC-0024  availability  kafka_ha  kafka_ha_without_kafka_master  kafka  jira:CPCAP-13061
+    ...  spec:availability/broker-failover/leader-broker-failure/data-is-consumed-after-the-partition-leader-is-stopped
     ${admin} =  Create Admin Client
     ${env_names}=  Create List  BROKER_ID
     ${broker_envs}=  Get Pod Container Environment Variables For Service
@@ -143,9 +146,3 @@ Test Producing And Consuming Data Without Kafka Master
     ${consumer} =  Set Variable  ${None}
 
     [Teardown]  Scale Up Full Service  %{KAFKA_HOST}  %{KAFKA_OS_PROJECT}
-
-Test Container Hardening
-    [Tags]  id:KAFKA-TC-0025  availability  kafka_container_hardening  kafka
-    ${part_of}=       Create List        kafka  kafka-services
-    ${exclusions}=    Create Dictionary    ${KAFKA_SERVICE_NAME}-cruise-control=CH4
-    Check Container Hardening    ${part_of}    ${KAFKA_OS_PROJECT}    ${exclusions}

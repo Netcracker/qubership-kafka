@@ -25,6 +25,9 @@ context: |
   - Requirement and scenario names are stable IDs that tests link to. Rename them only through
     RENAMED and update the linked test tags in the same change.
   - Run `python3 .github/scripts/check_openspec_naming.py` and fix every error before finishing.
+  - Run `python3 .github/scripts/check_test_tags.py` and fix every error before finishing: every test's
+    `spec:` tag must name an existing spec, requirement and scenario, and every suite's `Metadata Capability`
+    a domain or an existing spec.
 
 rules:
   proposal:
@@ -33,11 +36,14 @@ rules:
   specs:
     - Write one spec per capability, not per component. State shared behaviour once and name the component only where behaviour differs.
     - Describe observable behaviour of the deployed service, not test steps or internal function names.
+    - Put exact values in a scenario only when they are part of the behaviour (defaults, limits, property names); state test inputs as rules or as examples.
   tasks:
     - For every ADDED or MODIFIED scenario, add a task to create or update a Robot test linked to it, following integration-tests/CONVENTIONS.md.
     - For every REMOVED or RENAMED requirement or scenario, add a task to delete or retag the linked tests.
+    - End with a verification task - `check_openspec_naming.py` and `check_test_tags.py` (in .github/scripts) report no errors.
 
 operations:
   apply:
     guidance:
       - Write or update the integration tests in the same change as the code.
+      - Before marking the change done, run `python3 .github/scripts/check_test_tags.py`; it must print OK.

@@ -7,7 +7,7 @@ ${OPERATION_RETRY_INTERVAL}                 3s
 ${IDENTITY_PROVIDER_URL}                    %{IDENTITY_PROVIDER_URL}
 
 *** Settings ***
-Metadata  Capability  security
+Metadata  Capability  security/authorization
 Resource  ../../shared/keywords.robot
 Library  OAuthLibrary  url=${IDENTITY_PROVIDER_URL}
 ...                    registration_token=${IDENTITY_PROVIDER_REGISTRATION_TOKEN}
@@ -57,6 +57,7 @@ Check ACL
 *** Test Cases ***
 Test Producing And Consuming Data With Allow Type Of ACL
     [Tags]  id:KAFKA-TC-0001  security  kafka  acl  acl_all_allow  jira:CPCAP-13057
+    ...  spec:security/authorization/allow-and-deny-acls/allow-all-grants-produce-and-consume
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
     Create Acl  ${admin}  ${TOPIC_NAME}
@@ -74,6 +75,7 @@ Test Producing And Consuming Data With Allow Type Of ACL
 
 Test Producing And Consuming Data With Deny Type Of ACL
     [Tags]  id:KAFKA-TC-0002  security  kafka  acl  acl_read_deny  jira:CPCAP-13058
+    ...  spec:security/authorization/allow-and-deny-acls/deny-read-blocks-consuming-but-not-producing
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
     Create Acl  ${admin}  ${TOPIC_NAME}  CREATE  ALLOW
@@ -94,6 +96,8 @@ Test Producing And Consuming Data With Deny Type Of ACL
 
 Test Producing And Consuming Data With Deny Type Of ACL By IP
     [Tags]  id:KAFKA-TC-0003  security  kafka  acl  acl_by_ip  jira:CPCAP-13058
+    ...  spec:security/authorization/host-restricted-acls/deny-by-host-applies-only-to-that-host
+    ...  spec:security/authorization/acl-authorization-enabled-by-default/super-user-ignores-acls
     [Teardown]  Cleanup
     ${pod_names}=  Get Pod Names For Deployment Entity  ${KAFKA_HOST}-integration-tests-runner  %{KAFKA_OS_PROJECT}
     ${pod}=  Get From List  ${pod_names}  0

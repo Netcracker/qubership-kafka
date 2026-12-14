@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation  Migration of Kafka from ZooKeeper to KRaft schema.
-Metadata  Capability  lifecycle
+Metadata  Capability  lifecycle/kraft-migration
 
 *** Test Cases ***
 Migration Latest Sprint To KRaft Schema
@@ -15,4 +15,5 @@ Migration Latest Sprint To KRaft Schema
     ...  Expected:
     ...  TODO: missing in CPCAP-13037
     [Tags]  id:KAFKA-TC-0056  pipeline  lifecycle  kafka  jira:CPCAP-13037
+    ...  spec:lifecycle/kraft-migration/automatic-migration/topics-survive-migration
     Skip  Covered by e2e pipeline

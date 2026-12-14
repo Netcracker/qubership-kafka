@@ -4,7 +4,7 @@ ${CONSUME_MESSAGE_RETRY_COUNT}     30
 ${CONSUME_MESSAGE_RETRY_INTERVAL}  2s
 
 *** Settings ***
-Metadata  Capability  messaging
+Metadata  Capability  messaging/produce-consume
 Resource  ../shared/keywords.robot
 Suite Setup  Setup
 Suite Teardown  Cleanup
@@ -30,6 +30,7 @@ Cleanup
 *** Test Cases ***
 Test Producing And Consuming Data
     [Tags]  id:KAFKA-TC-0019  messaging  kafka_consumer_producer  kafka  jira:CPCAP-13056
+    ...  spec:messaging/produce-consume/produce-and-consume/produced-message-is-consumed
     Create Topic  ${admin}  ${TOPIC_NAME}  ${1}  ${1}
     ${producer} =  Create Kafka Producer
     ${message} =  Create Test Message
