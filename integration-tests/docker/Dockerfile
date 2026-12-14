@@ -10,6 +10,7 @@
 FROM ghcr.io/netcracker/qubership-docker-integration-tests:0.6.1
 
 ARG APK_REPO=""
+ARG ALPINE_VER="3.24"
 ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
@@ -18,10 +19,18 @@ ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
     SERVICE_CHECKER_SCRIPT_TIMEOUT=600
 
 RUN set -eu; \
-    if [ -n "$APK_REPO" ]; then \
-      alpine_release="$(cat /etc/alpine-release)"; \
-      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
-      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    if [ -n "$APK_REPO" ] || [ -n "$ALPINE_VER" ]; then \
+      apk_branch="v$(echo "${ALPINE_VER:-$(cat /etc/alpine-release)}" | sed 's/^v//' | cut -d. -f1,2)"; \
+      apk_root="${APK_REPO%/}"; \
+      if [ -n "$apk_root" ]; then \
+        printf '%s\n' "$apk_root/$apk_branch/main" "$apk_root/$apk_branch/community" > /etc/apk/repositories; \
+      else \
+        sed -Ei "s#/v[0-9][0-9.]*/(main|community)#/$apk_branch/\1#" /etc/apk/repositories; \
+        grep -q "/$apk_branch/main" /etc/apk/repositories || { \
+          echo "cannot point /etc/apk/repositories at $apk_branch, set APK_REPO" >&2; \
+          exit 1; \
+        }; \
+      fi; \
     fi
 
 RUN mkdir -p ${ROBOT_HOME} \
