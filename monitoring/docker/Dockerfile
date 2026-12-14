@@ -13,10 +13,15 @@
 # APK_REPO is used by both stages, so its default stays in the global scope and
 # each stage imports it.
 ARG APK_REPO=""
+# The telegraf base image ships outdated Alpine. ALPINE_VER selects the Alpine branch
+# the apk repositories below point at, and `apk upgrade` moves the packages to it.
+# An empty value keeps the base image's release.
+ARG ALPINE_VER="3.24"
 
 FROM golang:1.27.2-alpine3.24 as builder
 
 ARG APK_REPO
+ARG ALPINE_VER
 ARG GOPROXY=https://proxy.golang.org,direct
 ARG GOSUMDB=sum.golang.org
 
@@ -32,10 +37,17 @@ RUN go mod download
 COPY main.go main.go
 
 RUN set -eu; \
-    if [ -n "$APK_REPO" ]; then \
-      alpine_release="$(cat /etc/alpine-release)"; \
-      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
-      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    if [ -n "$APK_REPO" ] || [ -n "$ALPINE_VER" ]; then \
+      apk_branch="v$(echo "${ALPINE_VER:-$(cat /etc/alpine-release)}" | sed 's/^v//' | cut -d. -f1,2)"; \
+      apk_root="${APK_REPO%/}"; \
+      if [ -z "$apk_root" ]; then \
+        apk_root="$(sed -En '1{s#/v[0-9][0-9.]*/(main|community)/?$##;p;}' /etc/apk/repositories)"; \
+      fi; \
+      if [ -z "$apk_root" ]; then \
+        echo "cannot read the apk repository root from /etc/apk/repositories, set APK_REPO" >&2; \
+        exit 1; \
+      fi; \
+      printf '%s\n' "$apk_root/$apk_branch/main" "$apk_root/$apk_branch/community" > /etc/apk/repositories; \
     fi
 
 # Install misc tools
@@ -52,6 +64,7 @@ RUN GOOS=linux GOARCH=amd64 GO111MODULE=on go build -tags musl -a -o additional-
 FROM telegraf:1.40.2-alpine
 
 ARG APK_REPO
+ARG ALPINE_VER
 ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KAFKA_MONITORING_HOME=/opt/kafka-monitoring \
@@ -73,10 +86,17 @@ RUN chmod +x /docker-entrypoint.sh
 
 
 RUN set -eu; \
-    if [ -n "$APK_REPO" ]; then \
-      alpine_release="$(cat /etc/alpine-release)"; \
-      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
-      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    if [ -n "$APK_REPO" ] || [ -n "$ALPINE_VER" ]; then \
+      apk_branch="v$(echo "${ALPINE_VER:-$(cat /etc/alpine-release)}" | sed 's/^v//' | cut -d. -f1,2)"; \
+      apk_root="${APK_REPO%/}"; \
+      if [ -z "$apk_root" ]; then \
+        apk_root="$(sed -En '1{s#/v[0-9][0-9.]*/(main|community)/?$##;p;}' /etc/apk/repositories)"; \
+      fi; \
+      if [ -z "$apk_root" ]; then \
+        echo "cannot read the apk repository root from /etc/apk/repositories, set APK_REPO" >&2; \
+        exit 1; \
+      fi; \
+      printf '%s\n' "$apk_root/$apk_branch/main" "$apk_root/$apk_branch/community" > /etc/apk/repositories; \
     fi
 
 
