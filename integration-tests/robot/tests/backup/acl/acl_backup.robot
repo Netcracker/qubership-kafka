@@ -14,7 +14,7 @@ ${ROLE}                                     kafka
 
 
 *** Settings ***
-Metadata  Capability  backup
+Metadata  Capability  backup/topic-backup
 Resource  ../../shared/keywords.robot
 Library  RequestsLibrary
 Library  OAuthLibrary  url=${IDENTITY_PROVIDER_URL}
@@ -131,6 +131,7 @@ Check All ACL For Topics
 *** Test Cases ***
 Full Backup And Restore ACL
     [Tags]  id:KAFKA-TC-0004  backup  kafka  acl_backup  jira:CPCAP-13064
+    ...  spec:backup/topic-backup/acl-backup-and-restore/acls-are-restored-with-topics
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}-2
     Create Acl  ${admin}  ${KAFKA_BACKUP_ACL_TOPIC}  CREATE  ALLOW

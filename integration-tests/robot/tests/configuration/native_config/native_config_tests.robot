@@ -35,6 +35,9 @@ Check Broker Properties
 *** Test Cases ***
 Test Kafka CR Properties Are Applied To Brokers
     [Tags]  id:KAFKA-TC-0027  configuration  kafka  kafka_crud  native_config
+    ...  spec:configuration/native-config/native-config-map-field/kafka-properties-appear-in-server-properties-under-original-names
+    ...  spec:configuration/native-config/precedence-of-environmentvariables-over-config/environmentvariables-wins-over-config-for-the-same-kafka-property
+    ...  spec:configuration/broker-settings/properties-from-environment-variables/environment-variable-sets-a-broker-property
     [Documentation]  Reads the Kafka custom resource and verifies via Admin API that every property set via
     ...  `config` and every `CONF_KAFKA_*` entry of `environmentVariables` is applied to all Kafka brokers.
     ...  When the same property is set in both sections, the `environmentVariables` value is expected.

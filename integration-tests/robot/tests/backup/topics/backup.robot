@@ -189,6 +189,8 @@ Check Topic Configuration
 *** Test Cases ***
 Full Backup And Restore
     [Tags]  id:KAFKA-TC-0009  kafka  backup  full_backup  full_restore  jira:CPCAP-13062
+    ...  spec:backup/topic-backup/topic-restore/deleted-topic-is-restored-with-its-configuration
+    ...  spec:backup/topic-backup/topic-configuration-backup/full-backup-captures-all-topics
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -199,6 +201,7 @@ Full Backup And Restore
 
 Full Backup And Restore From Timestamp
     [Tags]  id:KAFKA-TC-0010  kafka  backup  full_backup  full_restore
+    ...  spec:backup/topic-backup/topic-restore/restore-by-timestamp
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     ${backup_ts}=  Get Backup Timestamp  ${backup_id}
@@ -210,6 +213,7 @@ Full Backup And Restore From Timestamp
 
 Find Backup
     [Tags]  id:KAFKA-TC-0011  kafka  backup  find_backup  jira:CPCAP-13069
+    ...  spec:backup/backup-management/find-backup-by-timestamp/exact-timestamp-finds-the-backup
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
     ${backup_ts}=  Get Backup Timestamp  ${backup_id}
@@ -219,6 +223,7 @@ Find Backup
 
 Full Backup And Granular Restore
     [Tags]  id:KAFKA-TC-0012  kafka  backup  full_backup  granular_restore  jira:CPCAP-13063
+    ...  spec:backup/topic-backup/topic-restore/deleted-topic-is-restored-with-its-configuration
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -229,6 +234,7 @@ Full Backup And Granular Restore
 
 Granular Backup And Restore
     [Tags]  id:KAFKA-TC-0013  kafka  backup  granular_backup  granular_restore  jira:CPCAP-13063
+    ...  spec:backup/topic-backup/topic-configuration-backup/granular-backup-of-listed-topics
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}-2
     ${backup_id}=  Granular Backup
@@ -242,6 +248,7 @@ Granular Backup And Restore
 
 Delete Backup By ID
     [Tags]  id:KAFKA-TC-0014  kafka  backup  backup_deletion  jira:CPCAP-13066
+    ...  spec:backup/backup-management/backup-eviction/backup-is-deleted-by-id
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
     Delete Backup  ${backup_id}
@@ -252,6 +259,7 @@ Delete Backup By ID
 
 Unauthorized Access
     [Tags]  id:KAFKA-TC-0015  kafka  backup  unauthorized_access
+    ...  spec:backup/backup-management/backup-daemon-rest-api/request-without-credentials-is-rejected
     ${verify}=  Set Variable If  '${KAFKA_BACKUP_DAEMON_PROTOCOL}' == 'https'  /backupTLS/ca.crt  ${True}
     Create Session  backup_unauthorized  ${KAFKA_BACKUP_DAEMON_PROTOCOL}://${KAFKA_BACKUP_DAEMON_HOST}:${KAFKA_BACKUP_DAEMON_PORT}  verify=${verify}
     ...  disable_warnings=1
@@ -260,6 +268,7 @@ Unauthorized Access
 
 Not Evictable Backup
     [Tags]  id:KAFKA-TC-0016  kafka  backup  not_evictable  jira:CPCAP-13065
+    ...  spec:backup/backup-management/backup-eviction/backup-can-be-marked-not-evictable
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Not Evictable Backup
     Delete Data  ${KAFKA_BACKUP_TOPIC}
@@ -270,6 +279,8 @@ Not Evictable Backup
 
 Granular Backup And Restore By Topic Regex
     [Tags]  id:KAFKA-TC-0017  kafka  backup  granular_backup  granular_restore  restore_by_regex
+    ...  spec:backup/topic-backup/topic-configuration-backup/granular-backup-by-topic-regex
+    ...  spec:backup/topic-backup/topic-restore/restore-by-topic-regex
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}-2
     ${backup_id}=  Granular Backup By Regex
@@ -297,4 +308,7 @@ Find Backup By Timestamp
     ...  - 3. The response contains info about backup that comes next relative to specified time
     ...  - 4. The response notifies that no such backup or newer was found (HTTP 404, "backup with ts <ts> or newer not found")
     [Tags]  id:KAFKA-TC-0031  manual  kafka  backup  jira:CPCAP-13069
+    ...  spec:backup/backup-management/find-backup-by-timestamp/exact-timestamp-finds-the-backup
+    ...  spec:backup/backup-management/find-backup-by-timestamp/approximate-timestamp-finds-the-next-newer-backup
+    ...  spec:backup/backup-management/find-backup-by-timestamp/timestamp-after-the-latest-backup-is-not-found
     Skip  Manual test, steps in documentation

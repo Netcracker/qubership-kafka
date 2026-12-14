@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation  Installation of Kafka service.
-Metadata  Capability  lifecycle
+Metadata  Capability  lifecycle/installation
 
 *** Test Cases ***
 Deploy Kafka With Custom Labels
@@ -17,6 +17,7 @@ Deploy Kafka With Custom Labels
     ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     ...  - Custom labels are displayed
     [Tags]  id:KAFKA-TC-0030  manual  kafka  lifecycle  jira:CPCAP-13051
+    ...  spec:lifecycle/installation/custom-labels/custom-labels-appear-on-pods
     Skip  Manual test, steps in documentation
 
 Clean Install Previous Sprint
@@ -36,6 +37,7 @@ Clean Install Previous Sprint
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0037  pipeline  lifecycle  kafka  jira:CPCAP-13029
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint
@@ -56,6 +58,7 @@ Clean Install Latest Sprint
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0038  pipeline  lifecycle  kafka  jira:CPCAP-13040
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint Non-KRaft Schema
@@ -76,6 +79,8 @@ Clean Install Latest Sprint Non-KRaft Schema
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0039  pipeline  lifecycle  kafka  jira:CPCAP-13041
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
+    ...  spec:lifecycle/installation/coordination-mode/zookeeper-install-with-a-connection-string
     Skip  Covered by e2e pipeline
 
 Clean Install N1 Release
@@ -95,6 +100,7 @@ Clean Install N1 Release
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0040  pipeline  lifecycle  kafka  jira:CPCAP-13045
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install N2 Release
@@ -114,6 +120,7 @@ Clean Install N2 Release
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0041  pipeline  lifecycle  kafka  jira:CPCAP-13047
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint Consul Integration KRaft CruiseControl Full-AT
@@ -134,6 +141,8 @@ Clean Install Latest Sprint Consul Integration KRaft CruiseControl Full-AT
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0042  pipeline  lifecycle  kafka  jira:CPCAP-13031
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
+    ...  spec:lifecycle/installation/coordination-mode/kraft-install-without-zookeeper
     Skip  Covered by e2e pipeline
 
 Clean Install Previous Sprint Non-TLS
@@ -148,6 +157,7 @@ Clean Install Previous Sprint Non-TLS
     ...  - All pods ready
     ...  - AT passed
     [Tags]  id:KAFKA-TC-0043  pipeline  lifecycle  kafka  jira:CPCAP-13038
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint Zoo+Kafka Infra Passport
@@ -167,6 +177,7 @@ Clean Install Latest Sprint Zoo+Kafka Infra Passport
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0044  pipeline  lifecycle  kafka  jira:CPCAP-13042
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Previous Sprint S3
@@ -186,6 +197,7 @@ Clean Install Previous Sprint S3
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0045  pipeline  lifecycle  kafka  jira:CPCAP-13043
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Clean Install Previous Sprint Restricted
@@ -208,6 +220,7 @@ Clean Install Previous Sprint Restricted
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     [Tags]  id:KAFKA-TC-0046  pipeline  lifecycle  kafka  jira:CPCAP-13034
+    ...  spec:lifecycle/installation/restricted-installation/install-with-pre-created-roles-and-crds
     Skip  Covered by e2e pipeline
 
 Clean Install Latest Sprint Restricted
@@ -230,6 +243,7 @@ Clean Install Latest Sprint Restricted
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     [Tags]  id:KAFKA-TC-0047  pipeline  lifecycle  kafka  jira:CPCAP-13050
+    ...  spec:lifecycle/installation/restricted-installation/install-with-pre-created-roles-and-crds
     Skip  Covered by e2e pipeline
 
 Installation To The AWS Public Cloud
@@ -240,6 +254,7 @@ Installation To The AWS Public Cloud
     ...  - Installation in AWS cloud is completed successfully
     ...  - Robot tests are passed
     [Tags]  id:KAFKA-TC-0048  pipeline  lifecycle  kafka  jira:CPCAP-16261
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline
 
 Installation To The OpenShift Cloud
@@ -250,4 +265,5 @@ Installation To The OpenShift Cloud
     ...  - Installation to the OCP cloud is completed successfully
     ...  - Robot tests are passed
     [Tags]  id:KAFKA-TC-0049  pipeline  lifecycle  kafka  jira:CPCAP-16262
+    ...  spec:lifecycle/installation/chart-installation/clean-install-brings-all-pods-to-ready
     Skip  Covered by e2e pipeline

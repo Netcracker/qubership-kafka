@@ -2,7 +2,7 @@
 ${MONITORED_IMAGES}         %{MONITORED_IMAGES}
 
 *** Settings ***
-Metadata  Capability  lifecycle
+Metadata  Capability  lifecycle/released-images
 Resource  ../../shared/keywords.robot
 
 *** Keywords ***
@@ -18,6 +18,7 @@ Get Image Tag
 *** Test Cases ***
 Test Hardcoded Images
   [Tags]  id:KAFKA-TC-0026  lifecycle  kafka  kafka_images
+  ...  spec:lifecycle/released-images/deployed-images-match-the-release/deployed-images-match-the-release
   ${stripped_resources}=  Strip String  ${MONITORED_IMAGES}  characters=,  mode=right
   @{list_resources} =  Split String	${stripped_resources} 	,
   FOR  ${resource}  IN  @{list_resources}
