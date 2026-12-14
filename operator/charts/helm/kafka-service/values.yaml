@@ -112,6 +112,7 @@ global:
       viewerUsername: ""
       viewerPassword: ""
     integrationTests:
+      # Accepted and ignored. Formerly credentials for Zabbix integration tests.
       zabbix:
         username: ""
         password: ""
@@ -566,7 +567,7 @@ integrationTests:
   kafkaPvNames: "pv-1,pv-2,pv-3"
   kafkaVolumeSize: "2"
   identityProviderUrl: ""
-  # Example: https://monitoring.openshift.com
+  # Accepted and ignored. Formerly the Zabbix URL for integration tests.
   zabbixUrl: ""
   backupDaemonHost: "kafka-backup-daemon"
   prometheusUrl: ""
