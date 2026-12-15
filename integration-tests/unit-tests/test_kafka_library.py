@@ -41,8 +41,9 @@ class KafkaLibraryTest(unittest.TestCase):
 
     def mock_admin(self, responses_by_broker):
         admin = mock.Mock()
+        # kafka-python 3.0 describe_cluster reports each broker under broker_id
         admin.describe_cluster.return_value = {
-            'brokers': [{'node_id': broker_id} for broker_id in responses_by_broker]}
+            'brokers': [{'broker_id': broker_id} for broker_id in responses_by_broker]}
         admin.describe_configs.side_effect = lambda config_resources: describe_configs_response({
             'broker': {resource.name: responses_by_broker[int(resource.name)]
                        for resource in config_resources}})
@@ -111,6 +112,26 @@ class GetTopicConfigsTest(KafkaLibraryTest):
     def test_unknown_topic_config_returns_none(self):
         admin = self.mock_topic_configs('kafka-topic-tests', {})
         self.assertIsNone(self.library.get_value_of_topic_config(admin, 'kafka-topic-tests', 'cleanup.policy'))
+
+
+class TopicMetadataTest(KafkaLibraryTest):
+
+    def mock_topic_metadata(self, partitions):
+        admin = mock.Mock()
+        admin.describe_topics.return_value = [{'name': 'kafka-topic-tests', 'partitions': partitions}]
+        return admin
+
+    def test_replication_factor_is_the_replica_nodes_count(self):
+        admin = self.mock_topic_metadata([
+            {'partition_index': 0, 'leader_id': 1, 'replica_nodes': [1, 2, 3], 'isr_nodes': [1, 2, 3]}])
+        self.assertEqual(3, self.library.get_replication_factor(admin, 'kafka-topic-tests'))
+
+    def test_leader_broker_is_resolved_by_leader_id(self):
+        admin = self.mock_topic_metadata([
+            {'partition_index': 0, 'leader_id': 2, 'replica_nodes': [1, 2, 3], 'isr_nodes': [1, 2, 3]}])
+        brokers = {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'},
+                   'kafka-3': {'BROKER_ID': '3'}}
+        self.assertEqual('kafka-2', self.library.find_out_leader_broker(admin, brokers, 'kafka-topic-tests'))
 
 
 if __name__ == '__main__':

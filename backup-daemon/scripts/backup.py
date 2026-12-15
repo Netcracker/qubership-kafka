@@ -115,7 +115,8 @@ class Backup:
                 conf[name] = data.get('value')
             topic_config = cli.describe_topics([topic])[0]
             num = len(topic_config['partitions'])
-            rf = len(topic_config['partitions'][0]['replicas'])
+            # kafka-python 3.0 names the list of brokers hosting a partition replica_nodes
+            rf = len(topic_config['partitions'][0]['replica_nodes'])
             config = {'name': topic, 'num_partitions': num, 'replication_factor': rf, 'topic_configs': conf}
             snapshot['topics'].append(config)
 

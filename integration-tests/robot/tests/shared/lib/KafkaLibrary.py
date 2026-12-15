@@ -419,7 +419,7 @@ class KafkaLibrary(object):
                 | Get Replication Factor | admin | kafka-topic-tests
         """
         info = self.get_topic_info(admin, topic_name)
-        replicas = info[0]['partitions'][0]['replicas']
+        replicas = info[0]['partitions'][0]['replica_nodes']
         return len(replicas)
 
     def delete_topic(self, admin, topic_name):
@@ -491,7 +491,7 @@ class KafkaLibrary(object):
             | Find Out Leader Broker | {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'}, 'kafka-3': {'BROKER_ID': '3'}} | kafka-topic-tests |
         """
         topic_info = self.get_topic_info(admin, topic_name)
-        leader_broker_id = topic_info[0]['partitions'][0]['leader']
+        leader_broker_id = topic_info[0]['partitions'][0]['leader_id']
         if leader_broker_id:
             for broker in brokers:
                 broker_id = int(brokers.get(broker)['BROKER_ID'])
@@ -649,7 +649,8 @@ class KafkaLibrary(object):
             | Get Broker Properties |
         """
         def _describe(admin):
-            resources = [ConfigResource(ConfigResourceType.BROKER, str(broker['node_id']))
+            # kafka-python 3.0 describe_cluster returns broker dicts keyed by broker_id
+            resources = [ConfigResource(ConfigResourceType.BROKER, str(broker['broker_id']))
                          for broker in admin.describe_cluster()['brokers']]
             return admin.describe_configs(resources)
 
