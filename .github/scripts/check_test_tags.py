@@ -130,9 +130,14 @@ def check_test(f, t, cap):
         err('has both manual and pipeline tags')
     if kinds:
         doc = t.doc or ''
-        missing = [w for w in ('Steps:', 'Expected:') if w not in doc]
-        if missing:
-            err('%s test documentation lacks %s' % (kinds[0], ' and '.join(missing)))
+        if 'deprecated' in tags:
+            # A deprecated case is kept for history: it needs the DEPRECATED note, not runnable steps.
+            if 'DEPRECATED' not in doc:
+                err('deprecated test documentation lacks a DEPRECATED note')
+        else:
+            missing = [w for w in ('Steps:', 'Expected:') if w not in doc]
+            if missing:
+                err('%s test documentation lacks %s' % (kinds[0], ' and '.join(missing)))
         body = list(t.body)
         if not body or getattr(body[0], 'name', None) != 'Skip':
             err('%s test must have Skip as its body' % kinds[0])

@@ -16,7 +16,7 @@ The guard that stops a rollout while an external resize job has already changed 
 ### Requirement: Broker volume claims
 
 For each broker N, the operator SHALL create a `ReadWriteOnce` claim `pvc-<name>-<N>` requesting
-`kafka.storage.size` (default `1Gi`) and carrying the annotations in `kafka.pvc.annotations`. The claim's volume
+`kafka.storage.size` and carrying the annotations in `kafka.pvc.annotations`. The claim's volume
 SHALL be selected by the first of these rules that applies:
 
 1. when `kafka.storage.volumes` lists volumes, the claim binds to the N-th listed volume;
@@ -88,14 +88,3 @@ the claim's capacity and the broker's data unchanged.
 
 - **WHEN** `kafka.storage.size` is lowered below the current capacity of the broker claims
 - **THEN** the claims keep their capacity and the brokers keep their data
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- With only `kafka.storage.labels` set (no volumes and no class name), the operator creates claims selected by
-  label, but the broker deployment mounts an `emptyDir` because the data-volume check looks only at volumes and
-  class names. Brokers then keep data on ephemeral storage while the claims stay unused. Rule 2 of
-  `broker-volume-claims` describes the claim that is created, not a mounted volume, until this is fixed.
-- The class name value `emptyDir` is treated as "no persistent storage" but is not documented in
-  `docs/public/installation.md`.

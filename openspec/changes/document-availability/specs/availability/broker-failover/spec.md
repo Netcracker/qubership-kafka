@@ -43,10 +43,9 @@ KRaft mode, where there is no ZooKeeper ensemble.
 
 ### Requirement: Broker liveness probe
 
-Each broker container SHALL have a liveness probe that fails when nothing listens on the client port 9092, or
-when the broker error log reports the fatal JVM error `a fault occurred in a recent unsafe memory access
-operation`. Its timings SHALL be configurable through `kafka.livenessProbe`, with defaults: initial delay 60 s,
-timeout 5 s, period 15 s, failure threshold 20.
+Each broker container SHALL have a liveness probe that fails when nothing listens on the client port 9092,
+or when the broker error log reports the fatal JVM error `a fault occurred in a recent unsafe memory accessoperation`. 
+Its timings SHALL be configurable through `kafka.livenessProbe`.
 
 #### Scenario: Closed client port fails liveness
 
@@ -56,14 +55,13 @@ timeout 5 s, period 15 s, failure threshold 20.
 #### Scenario: Liveness timings follow the parameters
 
 - **WHEN** Kafka is deployed without `kafka.livenessProbe` overrides
-- **THEN** the broker container's liveness probe has initial delay 60 s, timeout 5 s, period 15 s and failure
-  threshold 20
+- **THEN** the broker container's liveness probe works with default parameters.
 
 ### Requirement: Broker readiness probe
 
 Each broker container SHALL have a readiness probe that fails when the broker is not registered in the cluster
 metadata, so that the Kafka services stop routing to it. Its timings SHALL be configurable through
-`kafka.readinessProbe`, with defaults: initial delay 60 s, timeout 30 s, period 30 s, failure threshold 5.
+`kafka.readinessProbe`.
 
 #### Scenario: Broker missing from cluster metadata is not ready
 
@@ -73,5 +71,4 @@ metadata, so that the Kafka services stop routing to it. Its timings SHALL be co
 #### Scenario: Readiness timings follow the parameters
 
 - **WHEN** Kafka is deployed without `kafka.readinessProbe` overrides
-- **THEN** the broker container's readiness probe has initial delay 60 s, timeout 30 s, period 30 s and failure
-  threshold 5
+- **THEN** the broker container's readiness probe works with default parameters

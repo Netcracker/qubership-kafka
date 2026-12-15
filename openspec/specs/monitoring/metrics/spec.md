@@ -2,10 +2,10 @@
 
 ## Purpose
 
-Kafka's own JMX metrics describe single brokers but say nothing about the state of the cluster as a whole, which is
-what alerts and dashboards need. Kafka therefore exposes broker JMX metrics, and the Kafka monitoring agent,
-installed by the `kafka-service` chart, collects cluster-level metrics. Prometheus scrapes both through service
-monitors.
+Kafka's own JMX metrics describe single brokers but say nothing about the state of the cluster as a whole, nor about
+consumers falling behind, which is what alerts and dashboards need. Kafka therefore exposes broker JMX metrics, the
+Kafka monitoring agent collects cluster-level metrics and the lag exporter publishes consumer group lag. Prometheus
+scrapes all of them through service monitors.
 
 ## Requirements
 
@@ -37,6 +37,23 @@ monitor that scrapes them every `monitoring.serviceMonitor.jmxScrapeInterval` (d
 - **WHEN** Kafka and monitoring are deployed
 - **THEN** Prometheus has broker metrics such as `kafka_server_ReplicaManager_Count_total` labelled with the Kafka
   namespace
+
+### Requirement: Consumer group lag metrics
+
+With `monitoring.lagExporter.enabled: true` (default `false`), the chart SHALL run the lag exporter in the monitoring
+deployment and publish consumer group lag and partition offsets for the topics and consumer groups matching the
+configured white and black lists, so that a consumer falling behind is visible even though broker metrics alone do
+not show it.
+
+#### Scenario: Consumer lag is published
+
+- **WHEN** the lag exporter is enabled and a consumer group lags behind on a topic
+- **THEN** Prometheus has `kafka_consumergroup_lag` for that group and topic
+
+#### Scenario: Group outside the white list is not published
+
+- **WHEN** the lag exporter is enabled with a white list that does not match a lagging consumer group
+- **THEN** Prometheus has no `kafka_consumergroup_lag` for that group
 
 ### Requirement: Service monitors
 

@@ -4,7 +4,9 @@
 
 Teams that buy Kafka as a managed service (Amazon MSK, Aiven) still need the tooling around it — UI, monitoring,
 backup, replication, rebalancing. The `kafka-service` chart can therefore deploy the supplementary services (AKHQ,
-monitoring, backup daemon, Mirror Maker, Cruise Control) for a Kafka it does not manage.
+monitoring, backup daemon, Mirror Maker, Cruise Control) for a Kafka it does not manage. Streaming data from a
+Kafka that is managed here to a Kafka outside the installation is a different case, specified in
+`replication/mirror-maker`.
 
 ## Requirements
 

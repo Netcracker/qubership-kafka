@@ -2,10 +2,10 @@
 
 ## Purpose
 
-Applications deployed across datacenters need the same topics in each of them, and a standby site needs a copy of
-the active site's data. Kafka Mirror Maker 2 (KMM), installed by the `kafka-service` chart, copies topics and
-messages between Kafka clusters in different datacenters. The operator builds its configuration from the
-`mirrorMaker` parameters.
+Applications deployed across datacenters need the same topics in each of them, and data produced in this system
+often has to be streamed out to a Kafka cluster that belongs to someone else. Kafka Mirror Maker 2 (KMM),
+installed by the `kafka-service` chart, copies topics and messages between Kafka clusters, whether both are
+managed here or one of them is external. The operator builds its configuration from the `mirrorMaker` parameters.
 
 ## Requirements
 
@@ -48,7 +48,8 @@ Each entry of `mirrorMaker.clusters` SHALL define a cluster by `name` and `boots
 The configuration SHALL list all clusters. When `regionName` is set, it SHALL set `target.dc` to the region and
 define a flow from every other cluster to the region; otherwise it SHALL define a flow for every ordered pair of
 clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` (default `false`) or
-disaster-recovery replication through Mirror Maker is enabled (see `availability/disaster-recovery`). When the KMM
+`global.disasterRecovery.mirrorMakerReplication.enabled` is `true`, a parameter kept for compatibility although
+Mirror Maker is no longer a supported disaster recovery option (see `availability/disaster-recovery`). When the KMM
 configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics to replicate.
 
 #### Scenario: Region receives topics from other clusters
@@ -59,8 +60,31 @@ configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics t
 
 #### Scenario: Flows are disabled by default
 
-- **WHEN** KMM is installed without `replicationFlowEnabled` and without disaster recovery
+- **WHEN** KMM is installed without `replicationFlowEnabled` and without `mirrorMakerReplication.enabled`
 - **THEN** every flow in the configuration is disabled and no topic is copied
+
+### Requirement: Streaming to an external Kafka
+
+A cluster entry of `mirrorMaker.clusters` MAY name a Kafka cluster that this installation does not manage, so that
+data produced here can be streamed to a consumer's own Kafka. With KMM installed next to the source cluster,
+`mirrorMaker.regionName` naming the external cluster and `mirrorMaker.replicationFlowEnabled: true`, the
+configuration SHALL define a single flow from the local cluster to the external one, carrying the topics of
+`mirrorMaker.topicsToReplicate` or those the KMM configurator selects, and no others. Each side SHALL be reached
+with the credentials and TLS settings of its own cluster entry (see `Cluster connections`). The external cluster
+SHALL need no component of this installation, and it is unrelated to the `global.externalKafka` parameters of
+`connectivity/external-kafka`, which replace the Kafka that the supplementary services work with.
+
+#### Scenario: Listed topics reach the external cluster
+
+- **WHEN** KMM is installed with a local source cluster entry and an external target entry, flows enabled and
+  `topicsToReplicate` naming a topic of the local cluster
+- **THEN** messages produced to that topic appear in the external cluster, under the name given by
+  `Replicated topic names`
+
+#### Scenario: Unlisted topic stays local
+
+- **WHEN** messages are produced to a local topic that `topicsToReplicate` does not name
+- **THEN** no such topic appears in the external cluster
 
 ### Requirement: Replicated topic settings
 
@@ -82,7 +106,7 @@ target cluster.
 
 ### Requirement: Replicated topic names
 
-When `mirrorMaker.replicationPrefixEnabled` is `true` (default) and disaster-recovery replication is disabled, a
+When `mirrorMaker.replicationPrefixEnabled` is `true` (default) and `mirrorMakerReplication.enabled` is `false`, a
 replicated topic SHALL be named `<source cluster>.<topic>`. Otherwise KMM SHALL use the identity replication policy and
 keep the source topic name.
 

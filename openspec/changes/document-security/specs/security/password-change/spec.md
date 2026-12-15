@@ -12,7 +12,7 @@ secret, and the operator applies the new credentials to the brokers and to the s
 ### Requirement: Credential change is applied automatically
 
 When the admin or client credentials in `<global.name>-secret` change, the operator SHALL update the SCRAM users and
-restart the brokers so they use the new credentials. When `kafka.autoRestartOnSecretChange` is `true` (default), an
+restart the brokers so they use the new credentials. When `kafka.autoRestartOnSecretChange` is `true`, an
 edit of the secret alone SHALL trigger this without a Helm upgrade.
 
 #### Scenario: New client password works and the old one is rejected
@@ -50,11 +50,3 @@ enabled. An admin credential change SHALL restart all brokers at once without wa
 
 - **WHEN** only the client password is changed and rolling update is enabled
 - **THEN** brokers are restarted one after another, each becoming ready before the next restarts
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- An admin credential change restarts every broker at once, which makes Kafka unavailable for the length of the
-  restart. A rolling admin rotation is not implemented, so admin passwords cannot be rotated without a planned
-  outage.

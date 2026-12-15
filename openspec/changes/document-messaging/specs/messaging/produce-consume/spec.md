@@ -33,7 +33,7 @@ topic SHALL receive the message unchanged, key and value alike.
 
 ### Requirement: Client endpoint
 
-Clients inside the Kubernetes cluster SHALL connect through the Kafka service (`<global.name>`, default `kafka`) on
+Clients inside the Kubernetes cluster SHALL connect through the Kafka service (`<global.name>`) on
 port 9092, and each broker SHALL also be reachable through its own service `<global.name>-<broker-id>` on port 9092.
 
 #### Scenario: Client bootstraps through the common service

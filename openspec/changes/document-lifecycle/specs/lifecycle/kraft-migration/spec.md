@@ -14,7 +14,7 @@ When the `kafka` chart is upgraded with `kafka.kraft.enabled: true`, `kafka.kraf
 parameters kept and the `kafka.migrationController` section set, the operator SHALL migrate the cluster: create a
 temporary KRaft controller connected to ZooKeeper, restart brokers to copy metadata to it, remove the ZooKeeper
 connection, form the KRaft cluster from the brokers, and remove the temporary controller. It SHALL wait up to
-`kafka.kraft.migrationTimeout` seconds (default 600) for each step, and SHALL report the migration as failed when
+`kafka.kraft.migrationTimeout` seconds for each step, and SHALL report the migration as failed when
 a step does not finish in that time.
 
 #### Scenario: Topics survive migration
@@ -48,12 +48,3 @@ there is no source cluster to migrate from.
 
 - **WHEN** the chart is rendered with `kafka.kraft.migration: true` and no `kafka.zookeeperConnect`
 - **THEN** rendering fails asking for `kafka.zookeeperConnect`
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- The final status value "Migration finished succesfully" is misspelled. It is part of the `Kafka` status that
-  users see, and the operator compares against it to decide where to resume, so it cannot be corrected without a
-  compatible transition that accepts both spellings.
-- When the previous migration status cannot be read, the operator writes to a status pointer that can be nil.

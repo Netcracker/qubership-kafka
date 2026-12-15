@@ -24,17 +24,25 @@ the existing behaviour; it changes no code, CRD or chart parameter.
 The specs follow the code, except where noted. Each difference is a task below.
 
 1. `docs/public/scaling.md` says partitions are reassigned among all brokers after scale-out. The `kafka` chart
-   always renders `kafka.scaling.reassignPartitions` (default `false`), and an explicit `false` disables the
+   always renders `kafka.scaling.reassignPartitions`, and an explicit `false` disables the
    reassignment, so with chart defaults nothing is reassigned. The spec follows the code.
-2. The DR mode is compared with `disable` in the Mirror Maker and backup daemon code but with `disabled` in the
+2. Mirror Maker replication is no longer a supported disaster recovery option: only the topic configuration backup
+   mode is. `availability/disaster-recovery` therefore describes only that mode, while the chart parameters
+   (`global.disasterRecovery.mirrorMakerReplication`, `serviceExport`), the operator code paths (Mirror Maker
+   scaling per site mode, the 300-second replication check before a side becomes `active`) and
+   `docs/public/disaster-recovery.md` still carry it.
+3. The DR mode is compared with `disable` in the Mirror Maker and backup daemon code but with `disabled` in the
    Mirror Maker monitoring code and in the docs. A `disabled` request therefore does not scale Mirror Maker or the
    backup daemon down. The spec leaves the `disabled` mode's effect on those components unstated until this is
    fixed.
-3. `docs/public/disaster-recovery.md` describes `standby` as "does not accept external requests" in the REST API
+4. `docs/public/disaster-recovery.md` describes `standby` as "does not accept external requests" in the REST API
    section and as "continues to accept requests" in Detected Problems. The code does not restrict client access;
    the spec follows the code.
-4. The manual test `KAFKA-TC-0036` calls `kafka-disaster-recovery:8068`; the chart creates service
-   `kafka-site-manager` on port 8080 (8443 with TLS).
+5. Cruise Control against a managed Kafka samples metrics from the `__CruiseControlMetrics` topic, which the
+   brokers fill only with `kafka.ccMetricReporterEnabled: true` (`kafka` chart, default `false`). Enabling
+   `cruiseControl.install` in the `kafka-service` chart does not enable the reporter, and neither chart validates
+   the pair, so Cruise Control collects no metric window and refuses every rebalance. Neither
+   `docs/public/cruise-control.md` nor the installation parameter table states the dependency.
 
 ## Capabilities
 
@@ -42,10 +50,10 @@ The specs follow the code, except where noted. Each difference is a task below.
 
 - `availability/broker-failover`: Leader failover, messaging during a ZooKeeper outage, broker health probes.
 - `availability/broker-scaling`: Scale out, automatic partition reassignment, scale in.
-- `availability/cluster-rebalancing`: Cruise Control deployment, authenticated API and UI, self-healing,
-  Prometheus metrics for external Kafka.
-- `availability/disaster-recovery`: Active-standby modes, Mirror Maker and topic backup replication, switchover,
-  DR REST API.
+- `availability/cluster-rebalancing`: Cruise Control deployment, authenticated API and UI, broker metrics
+  reporter, rebalancing, self-healing, Prometheus metrics for external Kafka.
+- `availability/disaster-recovery`: Active-standby modes, topic configuration backup replication, switchover,
+  DR REST API. Mirror Maker replication is not specified: it is not a supported disaster recovery option.
 
 ### Modified Capabilities
 
@@ -54,4 +62,8 @@ The specs follow the code, except where noted. Each difference is a task below.
 - Components: operator in both modes, Kafka image, Cruise Control image, backup daemon, Mirror Maker, both charts.
   Behaviour only described.
 - Integration tests: `ha_tests.robot` and `disaster_recovery_tests.robot` get `spec:` tags. `KAFKA-TC-0025`
-  (container hardening) moves to the `security` domain with `document-security`.
+  (container hardening) moves to the `security` domain with `document-security`. `KAFKA-TC-0034` checks message
+  replication through Mirror Maker between the two sides; it is marked `deprecated` and kept for history without a
+  `spec:` tag, and the supported Mirror Maker replication between two independent clusters becomes the new
+  `KAFKA-TC-0062` in the `replication` suite. `KAFKA-TC-0036` is renamed and rewritten as a pure switchover case
+  against the topic configuration backup mode, keeping its ID and Jira link.

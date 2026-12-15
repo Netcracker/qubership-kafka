@@ -31,7 +31,7 @@ ACLs, including the principal and the client address where available. These even
 
 ### Requirement: CEF audit log
 
-When `kafka.enableAuditLogs` is `true` (default `false`), brokers SHALL additionally log every authentication and
+When `kafka.enableAuditLogs` is `true`, brokers SHALL additionally log every authentication and
 authorization attempt, successful or not, in CEF format with category `kafka.audit` and the marker
 `type=audit_log_type`.
 
@@ -42,5 +42,5 @@ authorization attempt, successful or not, in CEF format with category `kafka.aud
 
 #### Scenario: No CEF entries by default
 
-- **WHEN** `kafka.enableAuditLogs` keeps its default `false` and a principal reads a topic
+- **WHEN** `kafka.enableAuditLogs` keeps its default value and a principal reads a topic
 - **THEN** the broker log contains no entry with `type=audit_log_type`

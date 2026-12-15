@@ -63,6 +63,7 @@ Topic Is Created With Requested Partitions
 | Domain tag | Exactly one per test case: the suite's domain from `Metadata Capability`, with `-` written as `_` | `availability`, `security`, `topic_management` |
 | Area and feature tags | As today | `kafka`, `kafka_crud`, `backup`, `full_backup` |
 | `spec:<domain>/<capability>/<requirement-slug>/<scenario-slug>` | Once the spec exists; one per scenario the test covers | `spec:configuration/native-config/precedence-of-environmentvariables-over-config/environmentvariables-wins-over-config-for-the-same-kafka-property` |
+| `deprecated` | On test cases kept only for history; see [Deprecated test cases](#deprecated-test-cases) | `deprecated` |
 | `jira:<JIRA-KEY>` | Optional, for test cases migrated from Jira | `jira:QA-913` |
 
 Run selections such as smoke or full are defined as profiles over area tags, not as tags on tests.
@@ -147,3 +148,27 @@ Clean Install Of Latest Sprint Release
 
 - **In regular runs:** run with `--skip pipeline` (together with `--skip manual`).
 - **To list them:** `robot -i pipeline --dryrun`.
+## Deprecated test cases
+
+A test case whose scheme is no longer used is kept, not deleted, so its ID is never reused and the history of
+what was once checked stays readable. Mark it as follows:
+
+```robot
+Check Replication Between Active And Standby Side
+    [Documentation]
+    ...    DEPRECATED: kept for history. <what it covered> is not used and is not recommended.
+    ...    <what covers the supported behaviour instead, by test ID>
+    [Tags]    id:KAFKA-TC-0034    manual    deprecated    kafka    availability
+    Skip    Deprecated, kept for history: <reason>
+```
+
+- The `DEPRECATED:` note comes first in `[Documentation]`, says why the scheme is not recommended, and points at
+  the cases that cover the supported behaviour instead.
+- Keep `manual` (or `pipeline`) and `Skip` as the body, so the case is skipped in regular runs. The `Steps:` and
+  `Expected:` block may be dropped or kept as it was; the note replaces it, and the tag check asks a deprecated
+  case for the note instead of the block.
+- Carry no `spec:` tag: a deprecated case describes behaviour no spec requires any more.
+- Never reuse the ID and never renumber the remaining cases.
+- When the behaviour becomes actual again, or the case is adopted for a supported scheme, drop the `deprecated`
+  tag and the note, rename it if its subject changed, and give it the `spec:` tag of what it now covers, keeping
+  its ID and `jira:` tag.

@@ -11,8 +11,8 @@ generates its credentials secret and grants ACLs by role.
 
 ### Requirement: KafkaUser processing scope
 
-The operator SHALL process `KafkaUser` resources only when `operator.kafkaUserConfigurator.enabled` is `true`
-(default `false`), only in the namespaces listed in `operator.kafkaUserConfigurator.watchNamespace`, and only when
+The operator SHALL process `KafkaUser` resources only when `operator.kafkaUserConfigurator.enabled` is `true`,
+only in the namespaces listed in `operator.kafkaUserConfigurator.watchNamespace`, and only when
 the annotation `kafka.netcracker.com/bootstrap.servers` matches the Kafka address the operator manages, so that one
 resource is not acted on by several Kafka installations.
 
@@ -51,9 +51,9 @@ with `status.state` `failure`, when the username in the secret is not `<namespac
 ### Requirement: Generated credentials
 
 When `spec.authentication.secret.generate` is `true` and
-`operator.kafkaUserConfigurator.secretCreatingEnabled` is `true` (default), the operator SHALL create the secret
+`operator.kafkaUserConfigurator.secretCreatingEnabled` is `true`, the operator SHALL create the secret
 with username `<namespace>_<name>`, a generated 12-character password and the Kafka connection settings, in the
-requested format. When `spec.authentication.watchSecret` is `true` (default), later changes of the secret's password
+requested format. When `spec.authentication.watchSecret` is `true`, later changes of the secret's password
 SHALL be applied to the Kafka user.
 
 #### Scenario: Secret is generated

@@ -11,7 +11,7 @@ principal needs ACLs.
 
 ### Requirement: ACL authorization enabled by default
 
-When authentication is enabled and `kafka.enableAuthorization` is `true` (the `kafka` chart default), brokers SHALL
+When authentication is enabled and `kafka.enableAuthorization` is `true`, brokers SHALL
 authorize requests with ACLs. The users `global.secrets.kafka.adminUsername` and
 `global.secrets.kafka.clientUsername` SHALL be super users that are allowed every operation regardless of ACLs. For
 any other principal, an operation on a resource without a matching ALLOW ACL SHALL be denied.

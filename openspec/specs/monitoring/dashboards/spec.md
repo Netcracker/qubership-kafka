@@ -41,3 +41,15 @@ cluster as degraded while some brokers are down and as down while all are down.
 - **WHEN** one broker is stopped, then all brokers, then all are started again
 - **THEN** the dashboard shows the cluster as degraded, then down, then up, and every panel renders without a
   datasource or query error
+
+### Requirement: Kafka Exporter dashboard
+
+The Kafka Exporter dashboard SHALL show, for a selected namespace, consumer group lag in offsets and estimated lag
+in seconds, produce and consume rates, and the same throughput and lag broken down by partition, from the consumer
+group lag metrics of `monitoring/metrics`.
+
+#### Scenario: Dashboard shows consumer group lag
+
+- **WHEN** the lag exporter is enabled and a consumer group lags behind on a topic
+- **THEN** the dashboard shows that group's offset lag and estimated lag seconds, and every panel renders without a
+  datasource or query error

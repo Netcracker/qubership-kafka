@@ -3,9 +3,9 @@
 ## Purpose
 
 Operators cannot watch dashboards continuously, so the conditions that need a human — brokers down, resources
-exhausted, partitions badly distributed — have to raise alerts by themselves. The `kafka-service` chart ships
-Prometheus alert rules for the Kafka cluster and Mirror Maker. Alerts carry the namespace and release so that
-several installations can share one Prometheus.
+exhausted, partitions badly distributed, consumers falling behind — have to raise alerts by themselves. The
+`kafka-service` chart ships Prometheus alert rules for the Kafka cluster, consumer lag and Mirror Maker. Alerts carry
+the namespace and release so that several installations can share one Prometheus.
 
 ## ADDED Requirements
 
@@ -65,7 +65,7 @@ broker uses more than 95 percent of its CPU limit, memory limit or maximum heap.
 ### Requirement: Garbage collection alert
 
 `KafkaGCCountAlert` SHALL fire when a broker's garbage collection rate exceeds
-`monitoring.thresholds.gcCountAlert` (default 10).
+`monitoring.thresholds.gcCountAlert`.
 
 #### Scenario: GC threshold is taken from parameters
 
@@ -75,9 +75,9 @@ broker uses more than 95 percent of its CPU limit, memory limit or maximum heap.
 ### Requirement: Partition distribution alerts
 
 `KafkaPartitionCountAlert` SHALL fire when a broker holds more partitions than
-`monitoring.thresholds.partitionCountAlert` (default 4000). `KafkaBrokerSkewAlert` and `KafkaBrokerLeaderSkewAlert`
+`monitoring.thresholds.partitionCountAlert`. `KafkaBrokerSkewAlert` and `KafkaBrokerLeaderSkewAlert`
 SHALL fire when a broker's partition or leader skew exceeds `monitoring.thresholds.brokerSkewAlert` or
-`monitoring.thresholds.brokerLeaderSkewAlert` percent (default 50) and the broker holds more partitions than the
+`monitoring.thresholds.brokerLeaderSkewAlert` percent and the broker holds more partitions than the
 broker count. Skew is defined as in `availability/broker-scaling`. Each of these three alerts SHALL be omitted when
 its own threshold parameter is set to an empty value.
 
@@ -90,6 +90,57 @@ its own threshold parameter is set to an empty value.
 
 - **WHEN** the chart is rendered with `monitoring.thresholds.partitionCountAlert` empty
 - **THEN** the rules contain no `KafkaPartitionCountAlert`
+
+### Requirement: Consumer lag alert
+
+`KafkaLagAlert` SHALL fire when the highest consumer group lag in the namespace exceeds
+`monitoring.thresholds.lagAlert`. The rule SHALL be omitted when `monitoring.thresholds.lagAlert`
+is `-1`. The rule is rendered whether or not the lag exporter is enabled, but its metric
+(see `monitoring/metrics`) only exists when the exporter is enabled, so without the exporter the alert can never
+fire.
+
+#### Scenario: Lag alert omitted when disabled
+
+- **WHEN** the chart is rendered with `monitoring.thresholds.lagAlert: -1`
+- **THEN** the rules contain no `KafkaLagAlert`
+
+#### Scenario: Lag above the threshold fires the alert
+
+- **WHEN** the lag exporter is enabled and a consumer group's lag stays above `monitoring.thresholds.lagAlert`
+- **THEN** `KafkaLagAlert` becomes pending, and inactive again after the group has caught up
+
+### Requirement: Estimated lag alert
+
+`KafkaEstimatedLagSecondsAlert` SHALL be rendered only when `monitoring.lagExporter.enabled` is `true`, and SHALL
+fire when the lag divided by the recent produce rate exceeds `monitoring.thresholds.lagAlertSeconds`.
+The rule SHALL be omitted when `monitoring.thresholds.lagAlertSeconds` is `-1`.
+
+#### Scenario: Estimated lag alert needs the lag exporter
+
+- **WHEN** the chart is rendered with `monitoring.lagExporter.enabled: false`
+- **THEN** the rules contain no `KafkaEstimatedLagSecondsAlert`
+
+### Requirement: Custom lag alerts
+
+Each entry of `monitoring.thresholds.lagAlertConfiguration` SHALL require `alertName` and SHALL create lag alerts
+filtered by the `topics` and `groups` regexes with its own `lagAlert` and `lagAlertSeconds`. An entry
+that sets only `lagAlert` SHALL create one alert named `<alertName>`; when `lagAlertSeconds` is set as well, the
+seconds alert SHALL be named `<alertName>Seconds`. Rendering SHALL fail when `alertName` is missing.
+
+#### Scenario: Entry with both thresholds creates two alerts
+
+- **WHEN** an entry `OrdersLag` sets `lagAlert` and `lagAlertSeconds` and the lag exporter is enabled
+- **THEN** the rules contain `OrdersLag` and `OrdersLagSeconds`, filtered by the entry's topics and groups
+
+#### Scenario: Entry with one threshold creates one alert
+
+- **WHEN** an entry `OrdersLag` sets only `lagAlert`
+- **THEN** the rules contain `OrdersLag` and no `OrdersLagSeconds`
+
+#### Scenario: Entry without alert name fails rendering
+
+- **WHEN** an entry of `lagAlertConfiguration` has no `alertName`
+- **THEN** `helm template` fails with a message naming the entry
 
 ### Requirement: Version compatibility alert
 
@@ -116,16 +167,3 @@ When Mirror Maker monitoring is installed, the chart SHALL create `prometheus-ka
 
 - **WHEN** the chart is rendered without Mirror Maker monitoring
 - **THEN** no `prometheus-kafka-mirror-maker-rules` is rendered
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- The alert rules are rendered only when `global.installDashboard` is `true`, a Grafana dashboard parameter. An
-  installation that uses Prometheus without Grafana therefore gets no alerts, and the documentation does not say so.
-- `docs/public/alerts.md` documents a `KafkaCPULoadAlert` that the chart does not ship, names the Mirror Maker
-  alerts `KafkaMirrorMakerIsDegradedAlarm` and `KafkaMirrorMakerIsDownAlarm` instead of the rendered rule names,
-  and gives `KafkaBrokerLeaderSkewAlert` the parameter `thresholds.brokerSkewAlert`.
-- The alert names mix two conventions: `KafkaIsDownAlert` for the Kafka rules and
-  `Kafka_Mirror_Maker_Is_Down_Alarm` for the Mirror Maker rules. Changing either breaks existing alert routing, so
-  both are kept.
