@@ -159,7 +159,9 @@ IP addresses used to generate TLS certificate with "Subject Alternative Name" fi
 {{- end -}}
 
 {{/*
-Generate certificates for Kafka broker
+Generate certificates for Kafka broker and, when kafka.clientTlsSecretName is set, for clients.
+Broker keys stay top-level (tls.crt, tls.key, ca.crt) for compatibility with older chart consumers.
+Both must be signed in one call: the CA key exists only during rendering.
 */}}
 {{- define "kafka.generateCerts" -}}
   {{- $dnsNames := include "kafka.certDnsNames" . | fromYamlArray -}}
@@ -171,6 +173,13 @@ Generate certificates for Kafka broker
 tls.crt: {{ $cert.Cert | b64enc }}
 tls.key: {{ $cert.Key | b64enc }}
 ca.crt: {{ $ca.Cert | b64enc }}
+{{- if include "kafka.clientTlsSecretName" . }}
+  {{- $client := genSignedCert (printf "%s-client" $kafkaName) (list) (list) $duration $ca }}
+client:
+  tls.crt: {{ $client.Cert | b64enc }}
+  tls.key: {{ $client.Key | b64enc }}
+  ca.crt: {{ $ca.Cert | b64enc }}
+{{- end }}
 {{- end -}}
 
 {{/*
@@ -277,6 +286,18 @@ Kafka TLS secret name
     {{- end -}}
   {{- else -}}
     {{- "" -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
+Kafka client TLS secret name. Empty unless brokers require client certificates and the chart generates one signed by
+the broker CA, which a self-signed cert-manager Issuer cannot provide.
+*/}}
+{{- define "kafka.clientTlsSecretName" -}}
+  {{- $generated := and (not .Values.global.externalKafka.enabled) .Values.kafka.tls.enabled .Values.global.tls.enabled .Values.kafka.tls.enableTwoWaySsl .Values.global.tls.generateCerts.enabled -}}
+  {{- $sharedCA := or (eq (include "services.certProvider" .) "helm") .Values.global.tls.generateCerts.clusterIssuerName -}}
+  {{- if and $generated $sharedCA -}}
+    {{- printf "%s-client-tls-secret" (include "kafka.name" .) -}}
   {{- end -}}
 {{- end -}}
 

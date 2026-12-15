@@ -1,0 +1,144 @@
+{{- $enabled := .Values.maasOperator.enabled }}
+{{- if and (or (eq $enabled true) (eq (toString $enabled) "true")) (.Capabilities.APIVersions.Has "maas.netcracker.com/v1/KafkaInstance") }}
+{{- $namespace := .Values.maasOperator.namespace | default "" | toString }}
+{{- if not $namespace }}
+  {{- $raw := .Values.MAAS_INTERNAL_ADDRESS | default "" | toString }}
+  {{- $noScheme := regexReplaceAll "^https?://" $raw "" }}
+  {{- $host := index (splitList ":" (index (splitList "/" $noScheme) 0)) 0 }}
+  {{- $labels := splitList "." $host }}
+  {{- if gt (len $labels) 1 }}
+    {{- $namespace = index $labels 1 }}
+  {{- end }}
+{{- end }}
+{{- $tls := eq (include "kafka-service.enableTls" . | toString) "true" }}
+{{- $sasl := false }}
+{{- if .Values.global.externalKafka.enabled }}
+  {{- $sasl = not (empty (include "kafka.adminUsername" .)) }}
+{{- else }}
+  {{- $sasl = not .Values.global.secrets.kafka.disableSecurity }}
+{{- end }}
+{{- $mechanism := include "kafka-service.saslMechanism" . }}
+{{- $clientCertSecret := include "kafka.clientTlsSecretName" . }}
+{{- /* The KafkaInstance CRD rejects SASL_SSL with PLAIN unless clients use mTLS. */}}
+{{- $supported := not (and $sasl $tls (eq $mechanism "PLAIN") (not $clientCertSecret)) }}
+{{- if and $namespace $supported }}
+{{- $kafkaName := include "kafka.name" . }}
+{{- $maasSecret := printf "%s-maas-secret" $kafkaName }}
+{{- $caSecret := "" }}
+{{- if $tls }}
+  {{- $caSecret = include "kafka-service.tlsSecretName" . }}
+{{- end }}
+{{- /* Admin presents the broker certificate only when brokers require client certificates, together with client. */}}
+{{- $adminCert := and $caSecret $clientCertSecret }}
+{{- $secrets := list }}
+{{- if $sasl }}
+  {{- $secrets = append $secrets $maasSecret }}
+{{- end }}
+{{- if $caSecret }}
+  {{- $secrets = append $secrets $caSecret }}
+{{- end }}
+{{- if $clientCertSecret }}
+  {{- $secrets = append $secrets $clientCertSecret }}
+{{- end }}
+{{- $secrets = $secrets | uniq }}
+{{- $name := printf "%s-maas" $kafkaName }}
+{{- if $sasl }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $maasSecret }}
+  labels:
+    {{- include "kafka-services.defaultLabels" . | nindent 4 }}
+type: Opaque
+stringData:
+  admin-username: {{ include "kafka.adminUsername" . | quote }}
+  admin-password: {{ include "kafka.adminPassword" . | quote }}
+  client-username: {{ include "kafka.clientUsername" . | quote }}
+  client-password: {{ include "kafka.clientPassword" . | quote }}
+{{- end }}
+{{- if $secrets }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kafka-services.defaultLabels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: {{ $secrets | toJson }}
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kafka-services.defaultLabels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: maas-service
+    namespace: {{ $namespace | quote }}
+{{- end }}
+---
+apiVersion: maas.netcracker.com/v1
+kind: KafkaInstance
+metadata:
+  name: {{ .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kafka-services.defaultLabels" . | nindent 4 }}
+spec:
+  operatorNamespace: {{ $namespace | quote }}
+  address:
+    protocol: {{ printf "%s%s" (ternary "SASL_" "" $sasl) (ternary "SSL" "PLAINTEXT" $tls) }}
+    bootstrapServers:
+    {{- range splitList "," (include "kafka-service.kafkaUserBootstrapServers" .) }}
+    {{- if trim . }}
+      - {{ trim . | quote }}
+    {{- end }}
+    {{- end }}
+  {{- if $sasl }}
+    saslMechanism: {{ ternary "PLAIN" "SCRAM" (eq $mechanism "PLAIN") }}
+  {{- end }}
+  {{- if $caSecret }}
+    caCertSecretRef:
+      name: {{ $caSecret }}
+  {{- end }}
+  credentials:
+  {{- if or $sasl $adminCert }}
+    admin:
+      {{- if $sasl }}
+      credentialsSecretRef:
+        name: {{ $maasSecret }}
+      {{- end }}
+      {{- if $adminCert }}
+      clientCertSecretRef:
+        name: {{ $caSecret }}
+      {{- end }}
+  {{- else }}
+    admin: {}
+  {{- end }}
+  {{- if or $sasl $clientCertSecret }}
+    client:
+      {{- if $sasl }}
+      credentialsSecretRef:
+        name: {{ $maasSecret }}
+      {{- end }}
+      {{- if $clientCertSecret }}
+      clientCertSecretRef:
+        name: {{ $clientCertSecret }}
+      {{- end }}
+  {{- else }}
+    client: {}
+  {{- end }}
+{{- end }}
+{{- end }}
