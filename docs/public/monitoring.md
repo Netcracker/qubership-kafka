@@ -1,4 +1,4 @@
-This document describes monitoring dashboards, their metrics, Zabbix alarms and Prometheus alerts.
+This document describes monitoring dashboards, their metrics, and Prometheus alerts.
 
 - [Overview](#overview)
 - [Kafka Monitoring](#kafka-monitoring)

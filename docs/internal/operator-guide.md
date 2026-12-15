@@ -56,7 +56,7 @@ To run the environment you can use the following command:
 docker run -it -v <path_to_operator>:/kafka-service-operator operator-sdk-ext:v1.16
 ```
 
-where `<path_to_operator>` is the path to your `kafka-service-operator` directory.
+where `<path_to_operator>` is the path to your `operator` directory.
 
 ## Create New Operator Version with API Changes
 
@@ -72,7 +72,7 @@ which can be incompatible and should be monitored are described in
 
 If API model has incompatible changes, new application version should be released. There are several steps to make it:
 
-1. Add a new API by running the following command in the `kafka-service-operator` directory:
+1. Add a new API by running the following command in the `operator` directory:
 
     ```sh
     operator-sdk create api --version <new_version> --kind KafkaService --resource
@@ -80,14 +80,14 @@ If API model has incompatible changes, new application version should be release
 
    where `<new_version>` is the name of version that should appear. For example, `v3`.
 
-   After the operation is completed, the package `kafka-service-operator/api/<new_version>` has to be created.
+   After the operation is completed, the package `operator/api/<new_version>` has to be created.
 
-2. Copy types structure from last active API version to `kafka-service-operator/api/<new_version>/kafkaservice_types.go` file.
+2. Copy types structure from last active API version to `operator/api/<new_version>/kafkaservice_types.go` file.
 
 3. Add the marker `//+kubebuilder:storageversion` to the `kafkaservice_types.go` of new version and remove it for previous.
 
 4. Change dependencies from the previous version to the new one in code of operator:
-   `kafka-service-operator/controllers` and `kafka-service-operator/controllers/provider` folders. 
+   `operator/controllers` and `operator/controllers/provider` folders. 
    So, in the new version reconciliation of old model is not supported.
 
 5. Make necessary changes in API.
@@ -99,11 +99,11 @@ If API model has incompatible changes, new application version should be release
     make manifests
     ```
 
-   Make sure generated CRD `kafka-service-operator/config/crd/bases/netcracker.com_kafkaservices.yaml` contains new version.
+   Make sure generated CRD `operator/config/crd/bases/netcracker.com_kafkaservices.yaml` contains new version.
 
-7. Copy content of new generated CRD to `kafka-service-operator/charts/helm/kafka-service/crds/crd.yaml` file.
+7. Copy content of new generated CRD to `operator/charts/helm/kafka-service/crds/crd.yaml` file.
 
-8. Change `apiVersion` from old to new one in `kafka-service-operator/charts/helm/kafka-service/templates/cr.yaml` file.
+8. Change `apiVersion` from old to new one in `operator/charts/helm/kafka-service/templates/cr.yaml` file.
 
 # Useful Operator Commands
 
@@ -153,7 +153,7 @@ Make changes to the file with `golangci-lint` configuration (`.golangci.yml`) if
 Then go to the folder that contains main module and run linter:
 
 ```sh
-cd kafka-service-operator
+cd operator
 ```
 
 ```sh

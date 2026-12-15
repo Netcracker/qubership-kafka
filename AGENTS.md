@@ -38,7 +38,7 @@ Monorepo. `go.mod` files live under `operator/` and `monitoring/`. The
   terminal on `localhost:8090`).
 - `/docs/public` — User-facing documentation (architecture, installation,
   troubleshooting, security, etc.).
-- `/Makefile` — Drives operator codegen (`make generate`, `make manifests`).
+- `/operator/Makefile` — Drives operator codegen (`make generate`, `make manifests`).
 
 ## Operator Code Organization
 
@@ -79,12 +79,12 @@ All changes MUST be backward compatible.
   overlap. Do not introduce conflicting names between the two charts.
 - Reuse shared templates in `templates/_helpers.tpl` for labels,
   annotations, images and security contexts.
-- Every changes must be tested with `helm template`.
+- Every change must be tested with `helm template`.
 
 ## Dev-Kit (Operator Code Generation)
 
 Use the dev-kit when `operator-sdk` is not installed locally. It runs
-`operator-sdk:v1.28` in Docker with the project mounted.
+`operator-sdk:v1.42` in Docker with the project mounted.
 
 ```sh
 cd operator/dev-kit
@@ -102,7 +102,7 @@ directory provides a Docker Compose stack for local testing.
 
 - Any change in docker folders where Dockerfile are placed must be tested with Docker build.
 - Any code change must ve covered with unit tests.
-- Any fynctional feature of components that can be tested without redeploy must be covered with robot framework tests.
+- Any functional feature of components that can be tested without redeploy must be covered with robot framework tests.
 - Before submitting any change to `backup-daemon` or `integration-tests` folders, run **at minimum** the `kafka_crud`, `kafka_consumer_producer` and `backup` suites.
 
 ```sh
