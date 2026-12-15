@@ -29,7 +29,7 @@ without `global.secrets.cruiseControl.adminUsername` and `adminPassword` SHALL f
 ### Requirement: Authenticated REST API and UI
 
 The Cruise Control REST API on port 9090 SHALL require basic authentication with the configured admin
-credentials, and the Cruise Control UI SHALL be served when `cruiseControl.ui.enabled` is `true` (default).
+credentials, and the Cruise Control UI SHALL be served when `cruiseControl.ui.enabled` is `true`.
 
 #### Scenario: Request without credentials is rejected
 
@@ -42,12 +42,36 @@ credentials, and the Cruise Control UI SHALL be served when `cruiseControl.ui.en
   configured admin credentials
 - **THEN** the request is rejected with HTTP 401
 
+### Requirement: Broker metrics reporter
+
+For a managed Kafka cluster, Cruise Control SHALL take its broker and partition metric samples from the metrics
+reporter topic named by `cruiseControl.config` `metric.reporter.topic`, which it creates on start. The brokers
+SHALL publish into that topic only while `kafka.ccMetricReporterEnabled` is `true`; the parameter is `false` by
+default and belongs to the `kafka` chart, while Cruise Control is installed by the `kafka-service` chart. With the
+reporter disabled the topic stays empty, so Cruise Control collects no valid metric window and can neither
+rebalance (see `Rebalancing through the REST API`) nor self-heal, however long it runs.
+
+#### Scenario: Enabled reporter lets Cruise Control collect metric windows
+
+- **WHEN** Cruise Control is installed against a managed Kafka whose brokers run with
+  `kafka.ccMetricReporterEnabled: true`
+- **THEN** the brokers publish to the metrics reporter topic and `GET /kafkacruisecontrol/state` reports valid
+  metric windows once enough have been collected
+
+#### Scenario: Rebalancing stays impossible without the reporter
+
+- **WHEN** Cruise Control is installed against a managed Kafka whose brokers run with
+  `kafka.ccMetricReporterEnabled: false`
+- **THEN** the metrics reporter topic stays empty, `GET /kafkacruisecontrol/state` keeps reporting no valid metric
+  window, and every rebalance request is refused
+
 ### Requirement: Rebalancing through the REST API
 
 Cruise Control SHALL execute a rebalance requested through `POST /kafkacruisecontrol/rebalance?dryrun=false`
 once it has collected enough metric windows to build a proposal, and SHALL refuse the request with an error
 response while it has not. Whether enough windows have been collected SHALL be readable from
-`GET /kafkacruisecontrol/state`.
+`GET /kafkacruisecontrol/state`. For a managed Kafka the windows depend on the broker metrics reporter, so
+`kafka.ccMetricReporterEnabled` must be `true` (see `Broker metrics reporter`).
 
 #### Scenario: Rebalance before enough metrics are collected is refused
 
@@ -64,7 +88,7 @@ response while it has not. Whether enough windows have been collected SHALL be r
 
 ### Requirement: Self-healing
 
-Self-healing SHALL be disabled by default (`self.healing.enabled: false`). When `cruiseControl.config` sets
+Self-healing SHALL be disabled unless enabled. When `cruiseControl.config` sets
 `self.healing.enabled: "true"`, Cruise Control SHALL move all partitions off a broker that has been failed for
 longer than `broker.failure.self.healing.threshold.ms`.
 
@@ -82,8 +106,9 @@ longer than `broker.failure.self.healing.threshold.ms`.
 ### Requirement: Metrics from Prometheus for external Kafka
 
 When `global.externalKafka.enabled` is `true`, Cruise Control SHALL collect broker metrics from the Prometheus
-endpoint in `cruiseControl.prometheusServerEndpoint` instead of the Kafka metrics reporter topic, because an
-external Kafka does not run the reporter (see `connectivity/external-kafka`).
+endpoint in `cruiseControl.prometheusServerEndpoint` instead of the metrics reporter topic, because an external
+Kafka does not run the reporter (see `connectivity/external-kafka`) and `kafka.ccMetricReporterEnabled` does not
+apply to it.
 
 #### Scenario: External Kafka uses the Prometheus sampler
 
@@ -91,9 +116,3 @@ external Kafka does not run the reporter (see `connectivity/external-kafka`).
 - **THEN** the Cruise Control properties contain the Prometheus metric sampler and `prometheus.server.endpoint`
   with that value
 
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- The Cruise Control container does not meet one of the container-level controls of `security/hardening`
-  (reported as `CH4` by the platform hardening check) and is excluded from that check.

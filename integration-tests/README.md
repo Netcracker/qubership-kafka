@@ -12,7 +12,7 @@ For the full local setup (Docker Compose stack, build instructions, and test com
 
 Suites are grouped by OpenSpec domain (see `openspec/config.yaml`): `robot/tests/<domain>/` (suites with their own prerequisites or helpers may sit in a subfolder). Shared keywords and libraries are in `robot/tests/shared/`.
 
-Tags are set per test case. The table lists each suite's tags, and the `kafka` tag is on most test cases as well. Every test case also carries its domain as a tag (`availability`, `backup`, `configuration`, `lifecycle`, `messaging`, `monitoring`, `security`, `topic_management`), so a whole domain can be run with `robot -i <domain>`. Run a subset with `robot -i <tag>`.
+Tags are set per test case. The table lists each suite's tags, and the `kafka` tag is on most test cases as well. Every test case also carries its domain as a tag (`availability`, `backup`, `configuration`, `lifecycle`, `messaging`, `monitoring`, `replication`, `security`, `topic_management`), so a whole domain can be run with `robot -i <domain>`. Run a subset with `robot -i <tag>`.
 
 | Suite | Tags | What it covers | Runs when |
 | --- | --- | --- | --- |

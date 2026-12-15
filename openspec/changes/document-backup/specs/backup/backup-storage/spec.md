@@ -11,7 +11,7 @@ addressed through named aliases used by the version 2 backup API, so that one da
 ### Requirement: Local backup storage
 
 The backup daemon SHALL store backups under `/opt/kafka/backup-storage` on a persistent volume of size
-`backupDaemon.storage` (default `1Gi`), using `backupDaemon.storageClass` or the pre-created
+`backupDaemon.storage`, using `backupDaemon.storageClass` or the pre-created
 `backupDaemon.persistentVolume`. When neither a storage class nor a persistent volume is set, it SHALL use an
 `emptyDir` volume, and backups SHALL be lost when the pod is recreated.
 
@@ -25,7 +25,7 @@ The backup daemon SHALL store backups under `/opt/kafka/backup-storage` on a per
 With `backupDaemon.s3.enabled: true`, backups SHALL be uploaded to the bucket `backupDaemon.s3.bucket` at
 `backupDaemon.s3.url`, using the key from `global.secrets.backupDaemon.s3.keyId` and `keySecret`. The local volume
 SHALL serve only as a temporary area: an uploaded backup is removed from it, a restore downloads the backup first,
-and eviction deletes backups from S3. With `backupDaemon.s3.sslVerify: true` (default), the S3 certificate SHALL be
+and eviction deletes backups from S3. With `backupDaemon.s3.sslVerify: true`, the S3 certificate SHALL be
 verified against the CA from `backupDaemon.s3.sslSecretName` or `backupDaemon.s3.sslCert`, or against the default
 CAs when neither is set.
 

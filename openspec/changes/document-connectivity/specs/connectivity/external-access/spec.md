@@ -41,9 +41,9 @@ of entries differs from the broker count.
 
 ### Requirement: Generated NodePort services
 
-With `kafka.createExternalServices: true` (default `false`) and `kafka.externalPorts` set, the `kafka` chart SHALL
+With `kafka.createExternalServices: true` and `kafka.externalPorts` set, the `kafka` chart SHALL
 create a NodePort service `external-<name>-<N>` for each broker N, with node port the N-th external port, routing
-to that broker's port 9094 and publishing not-ready addresses. `kafka.externalTrafficPolicy` (default `Cluster`)
+to that broker's port 9094 and publishing not-ready addresses. `kafka.externalTrafficPolicy`
 SHALL set the services' traffic policy. No service SHALL be created for an external Kafka (see
 `connectivity/external-kafka`).
 

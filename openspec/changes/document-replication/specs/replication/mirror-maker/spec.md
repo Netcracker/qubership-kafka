@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Applications deployed across datacenters need the same topics in each of them, and a standby site needs a copy of
-the active site's data. Kafka Mirror Maker 2 (KMM), installed by the `kafka-service` chart, copies topics and
-messages between Kafka clusters in different datacenters. The operator builds its configuration from the
-`mirrorMaker` parameters.
+Applications deployed across datacenters need the same topics in each of them, and data produced in this system
+often has to be streamed out to a Kafka cluster that belongs to someone else. Kafka Mirror Maker 2 (KMM),
+installed by the `kafka-service` chart, copies topics and messages between Kafka clusters, whether both are
+managed here or one of them is external. The operator builds its configuration from the `mirrorMaker` parameters.
 
 ## ADDED Requirements
 
 ### Requirement: Mirror Maker deployment
 
-With `mirrorMaker.install: true` (default `false`), the operator SHALL write the KMM configuration to a config map and
+With `mirrorMaker.install: true`, the operator SHALL write the KMM configuration to a config map and
 create one Deployment and Service named `<cluster>-<KafkaService name>-mirror-maker`. When `mirrorMaker.regionName` is
 set, it SHALL create the deployment only for the cluster with that name; otherwise it SHALL create one for each
 cluster in `mirrorMaker.clusters`. A change of the KMM configuration or of its secret SHALL roll out the deployments
@@ -47,8 +47,9 @@ Each entry of `mirrorMaker.clusters` SHALL define a cluster by `name` and `boots
 
 The configuration SHALL list all clusters. When `regionName` is set, it SHALL set `target.dc` to the region and
 define a flow from every other cluster to the region; otherwise it SHALL define a flow for every ordered pair of
-clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` (default `false`) or
-disaster-recovery replication through Mirror Maker is enabled (see `availability/disaster-recovery`). When the KMM
+clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` or
+`global.disasterRecovery.mirrorMakerReplication.enabled` is `true`, a parameter kept for compatibility although
+Mirror Maker is no longer a supported disaster recovery option (see `availability/disaster-recovery`). When the KMM
 configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics to replicate.
 
 #### Scenario: Region receives topics from other clusters
@@ -59,15 +60,37 @@ configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics t
 
 #### Scenario: Flows are disabled by default
 
-- **WHEN** KMM is installed without `replicationFlowEnabled` and without disaster recovery
+- **WHEN** KMM is installed without `replicationFlowEnabled` and without `mirrorMakerReplication.enabled`
 - **THEN** every flow in the configuration is disabled and no topic is copied
+
+### Requirement: Streaming to an external Kafka
+
+A cluster entry of `mirrorMaker.clusters` MAY name a Kafka cluster that this installation does not manage, so that
+data produced here can be streamed to a consumer's own Kafka. With KMM installed next to the source cluster,
+`mirrorMaker.regionName` naming the external cluster and `mirrorMaker.replicationFlowEnabled: true`, the
+configuration SHALL define a single flow from the local cluster to the external one, carrying the topics of
+`mirrorMaker.topicsToReplicate` or those the KMM configurator selects, and no others. Each side SHALL be reached
+with the credentials and TLS settings of its own cluster entry (see `Cluster connections`). The external cluster
+SHALL need no component of this installation, and it is unrelated to the `global.externalKafka` parameters of
+`connectivity/external-kafka`, which replace the Kafka that the supplementary services work with.
+
+#### Scenario: Listed topics reach the external cluster
+
+- **WHEN** KMM is installed with a local source cluster entry and an external target entry, flows enabled and
+  `topicsToReplicate` naming a topic of the local cluster
+- **THEN** messages produced to that topic appear in the external cluster, under the name given by
+  `Replicated topic names`
+
+#### Scenario: Unlisted topic stays local
+
+- **WHEN** messages are produced to a local topic that `topicsToReplicate` does not name
+- **THEN** no such topic appears in the external cluster
 
 ### Requirement: Replicated topic settings
 
-KMM internal and replicated topics SHALL be created with replication factor `mirrorMaker.replicationFactor`
-(default 3). `tasks.max` SHALL default to the replica count of the KMM deployment. The topic and group lists SHALL
+KMM internal and replicated topics SHALL be created with replication factor `mirrorMaker.replicationFactor`. `tasks.max` SHALL default to the replica count of the KMM deployment. The topic and group lists SHALL
 be refreshed every `mirrorMaker.refreshTopicsIntervalSeconds` and `mirrorMaker.refreshGroupsIntervalSeconds`
-seconds (both default 5). ACLs SHALL NOT be synchronized between clusters. KMM SHALL never delete topics in a
+seconds. ACLs SHALL NOT be synchronized between clusters. KMM SHALL never delete topics in a
 target cluster.
 
 #### Scenario: Replicated topic gets the configured replication factor
@@ -82,7 +105,7 @@ target cluster.
 
 ### Requirement: Replicated topic names
 
-When `mirrorMaker.replicationPrefixEnabled` is `true` (default) and disaster-recovery replication is disabled, a
+When `mirrorMaker.replicationPrefixEnabled` is `true` and `mirrorMakerReplication.enabled` is `false`, a
 replicated topic SHALL be named `<source cluster>.<topic>`. Otherwise KMM SHALL use the identity replication policy and
 keep the source topic name.
 
@@ -98,7 +121,7 @@ keep the source topic name.
 
 ### Requirement: Repeated replication
 
-When `mirrorMaker.repeatedReplication` is `false` (default), KMM SHALL NOT replicate topics whose names start with a
+When `mirrorMaker.repeatedReplication` is `false`, KMM SHALL NOT replicate topics whose names start with a
 cluster prefix (`<cluster>.`), internal topics and topics starting with `__`, so that a topic is not copied onwards
 from the cluster it was copied into. When it is `true`, these topics SHALL NOT be excluded.
 
@@ -142,15 +165,3 @@ listed headers (`key` or `key=value`) on the listed topics or topic regexes.
 - **WHEN** a `HeaderFilter` with `filter.type: include` and header `keep` is configured for a topic, and records with
   and without that header are written
 - **THEN** only the records carrying the header reach the target cluster
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- `mirrorMaker.repeatedReplication`, `mirrorMaker.refreshTopicsIntervalSeconds` and
-  `mirrorMaker.refreshGroupsIntervalSeconds` are read by the chart and documented, but are missing from
-  `values.yaml`, so they are not discoverable from the chart's own defaults.
-- `docs/public/replication.md` and `docs/public/kmmConfigurator.md` give the header filter class as
-  `com.qubership.kafka.mirror.extension.HeaderFilter`. The extension ships
-  `com.netcracker.kafka.mirror.extension.HeaderFilter` and `org.qubership.kafka.mirror.extension.HeaderFilter`; no
-  `com.qubership` class exists.

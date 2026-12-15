@@ -10,7 +10,7 @@ TLS. Certificates come from cert-manager, from deployment parameters or from a p
 
 ### Requirement: Encrypted client connections
 
-TLS SHALL be enabled for Kafka only when both `global.tls.enabled` (default `false`) and `kafka.tls.enabled` are
+TLS SHALL be enabled for Kafka only when both `global.tls.enabled` and `kafka.tls.enabled` are
 `true`. With TLS enabled, the client (9092), inter-broker (9093) and external (9094) listeners SHALL use `SASL_SSL`
 (or `SSL` when authentication is disabled). `global.tls.cipherSuites` SHALL restrict the accepted cipher suites when
 it is not empty.
@@ -34,7 +34,7 @@ it is not empty.
 
 ### Requirement: Non-encrypted access port
 
-With TLS enabled and `global.tls.allowNonencryptedAccess` `true` (default), brokers SHALL additionally listen on port
+With TLS enabled and `global.tls.allowNonencryptedAccess` `true`, brokers SHALL additionally listen on port
 9095 without TLS (`SASL_PLAINTEXT`, or `PLAINTEXT` when authentication is disabled). With
 `global.tls.allowNonencryptedAccess: false`, port 9095 SHALL NOT be opened.
 
@@ -50,9 +50,9 @@ With TLS enabled and `global.tls.allowNonencryptedAccess` `true` (default), brok
 
 ### Requirement: Certificate sources
 
-With `global.tls.generateCerts.enabled` `true` (default) and `certProvider: cert-manager`, the chart SHALL request
+With `global.tls.generateCerts.enabled` `true` and `certProvider: cert-manager`, the chart SHALL request
 certificates from cert-manager using `global.tls.generateCerts.clusterIssuerName`, valid for
-`global.tls.generateCerts.durationDays` (default 365). Otherwise certificates SHALL be taken from
+`global.tls.generateCerts.durationDays`. Otherwise certificates SHALL be taken from
 `kafka.tls.certificates` (`crt`, `key`, `ca`) or from the existing secret `kafka.tls.secretName`.
 
 #### Scenario: cert-manager issues broker certificates
@@ -132,10 +132,3 @@ from a changed secret.
 
 - **WHEN** cert-manager renews the broker certificate and the brokers are restarted
 - **THEN** the brokers serve the renewed certificate
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- No service reloads its certificate from a changed secret. A certificate renewed by cert-manager is not used until
-  the pods are restarted by hand, so an unattended installation can keep serving a certificate until it expires.

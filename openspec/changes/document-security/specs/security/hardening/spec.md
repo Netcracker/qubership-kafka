@@ -16,7 +16,7 @@ profile `RuntimeDefault`, and every container of those pods SHALL run with `allo
 #### Scenario: Deployed containers pass the hardening check
 
 - **WHEN** the container hardening check is run against all pods labelled as part of `kafka` or `kafka-services`
-- **THEN** every container passes, except the Cruise Control container recorded under Known Issues
+- **THEN** every container passes, except the Cruise Control container (see task 4.7)
 
 #### Scenario: Containers work with a read-only root file system
 
@@ -43,11 +43,3 @@ pod security context, so that a platform can require extra settings without a ch
 - **WHEN** the charts are rendered with a value in `global.securityContext` and another in a component's
   `securityContext`
 - **THEN** that component's pod security context contains both
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- The Cruise Control container does not satisfy one of the container-level controls of `Restricted security
-  context` (reported as `CH4` by the platform hardening check) and is excluded from that check. Until it is fixed,
-  an installation with `cruiseControl.install: true` does not fully meet the restricted Pod Security Standard.

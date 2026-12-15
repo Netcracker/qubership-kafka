@@ -11,8 +11,7 @@ AKHQ's configuration for them.
 
 ### Requirement: AkhqConfig processing scope
 
-The operator SHALL process `AkhqConfig` resources only when `operator.akhqConfigurator.enabled` is `true` (default
-`false`) and AKHQ is installed.
+The operator SHALL process `AkhqConfig` resources only when `operator.akhqConfigurator.enabled` is `true` and AKHQ is installed.
 
 #### Scenario: AkhqConfig is ignored when the configurator is disabled
 
@@ -57,11 +56,3 @@ deserialization configuration.
 - **WHEN** an `AkhqConfig` entry has a `descriptor-file-base64` that is not valid Base64
 - **THEN** the resource is marked invalid, `status.problemConfigs` names that entry, and the configuration is
   unchanged
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- `docs/public/akhq-protobuf-deserialization.md` documents a config-map format with `key-message-type` and
-  `value-message-type`, while `AkhqConfig` uses `key-type` and `message-type`. These are two different mechanisms
-  and the documentation does not say which one applies when. Only the `AkhqConfig` mechanism is specified here.

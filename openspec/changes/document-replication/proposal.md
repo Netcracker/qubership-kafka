@@ -15,7 +15,7 @@ behaviour; it changes no code, CRD or chart parameter.
     `operator/controllers/kafkaservice/mirror_maker_reconciler.go`, `operator/controllers/kmmconfig/`,
     `operator/api/v1/kmmconfig_types.go`, `mirror-maker/docker/docker-entrypoint.sh`,
     `mirror-maker/kafka-mm2-extension`, `kafka-service` chart values and `templates/cr.yaml`
-- No integration test exists for this domain, so no test is tagged. The task list asks for tests.
+- No automated integration test exists for this domain. The manual case `KAFKA-TC-0062` covers replication between two independent Kafka clusters; the task list asks for the rest.
 
 ### Differences between docs and code found while back-filling
 
@@ -34,8 +34,9 @@ behaviour; it changes no code, CRD or chart parameter.
 
 ### New Capabilities
 
-- `replication/mirror-maker`: Deployment per region, cluster connections, replication flows, topic naming, repeated
-  replication, properties from environment variables, message transformations.
+- `replication/mirror-maker`: Deployment per region, cluster connections, replication flows, streaming to an
+  external Kafka, topic naming, repeated replication, properties from environment variables, message
+  transformations.
 - `replication/kmm-configurator`: `KmmConfig` scope, datacenter checks, topic merge, transformations, deletion.
 
 ### Modified Capabilities
@@ -43,4 +44,4 @@ behaviour; it changes no code, CRD or chart parameter.
 ## Impact
 
 - Components: operator in `kafkaservice` mode, Mirror Maker image, `kafka-service` chart. Behaviour only described.
-- Integration tests: none exist for this domain; see tasks.
+- Integration tests: the new suite `replication/mirror_maker_tests.robot` holds the manual case `KAFKA-TC-0062`; the rest are in the tasks.

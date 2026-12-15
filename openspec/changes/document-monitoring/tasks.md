@@ -2,7 +2,7 @@
 
 ## 1. Specs
 
-- [x] 1.1 Sync the four `monitoring` specs into `openspec/specs/`. Verify `openspec validate document-monitoring --strict` and `check_openspec_naming.py` report no errors.
+- [x] 1.1 Sync the three `monitoring` specs into `openspec/specs/`. Verify `openspec validate document-monitoring --strict` and `check_openspec_naming.py` report no errors.
 
 ## 2. Link existing tests
 
@@ -15,11 +15,11 @@
 - [ ] 3.1 Remove `KafkaCPULoadAlert` from `docs/public/alerts.md`, or add the rule to the chart if it is wanted.
 - [ ] 3.2 Use the rule names `Kafka_Mirror_Maker_Is_Degraded_Alarm` and `Kafka_Mirror_Maker_Is_Down_Alarm` in `docs/public/alerts.md`.
 - [ ] 3.3 Fix the threshold parameter of `KafkaBrokerLeaderSkewAlert` and the lag exporter note of `KafkaLagAlert` in `docs/public/alerts.md`; state that alert rules need `global.installDashboard`.
-- [ ] 3.4 Find the backup daemon dashboard that `KAFKA-TC-0032` checks; either spec it in `monitoring/dashboards` and tag the test, or retire the test.
+- [ ] 3.4 Find the backup daemon dashboard that `KAFKA-TC-0032` checks; either spec it in `monitoring/dashboards` and tag the test, or retire the test. TODO check dashcboard from monitoring
 
 ## 4. Cover scenarios without tests
 
-- [ ] 4.1 `helm template` checks for `metrics/service-monitors/service-monitors-can-be-disabled`, `alerts/alert-rules-installation` (both scenarios), `alerts/garbage-collection-alert/gc-threshold-is-taken-from-parameters`, `alerts/resource-alerts/resource-alerts-use-the-95-percent-threshold`, `alerts/partition-distribution-alerts` (both scenarios), `alerts/mirror-maker-alerts/no-mirror-maker-rules-without-mirror-maker-monitoring`, `consumer-lag/lag-alert/lag-alert-omitted-when-disabled`, `consumer-lag/estimated-lag-alert/estimated-lag-alert-needs-the-lag-exporter`, all three `consumer-lag/custom-lag-alerts` scenarios, `dashboards/dashboard-installation/lag-dashboard-only-with-the-lag-exporter`, `mirror-maker-dashboard-only-with-mirror-maker-monitoring` and `no-dashboards-when-disabled`.
-- [ ] 4.2 Robot tests for `consumer-lag/lag-exporter` (both scenarios) and `consumer-lag/lag-alert/lag-above-the-threshold-fires-the-alert`, run only when the lag exporter is enabled.
+- [ ] 4.1 `helm template` checks for `metrics/service-monitors/service-monitors-can-be-disabled`, `alerts/alert-rules-installation` (both scenarios), `alerts/garbage-collection-alert/gc-threshold-is-taken-from-parameters`, `alerts/resource-alerts/resource-alerts-use-the-95-percent-threshold`, `alerts/partition-distribution-alerts` (both scenarios), `alerts/mirror-maker-alerts/no-mirror-maker-rules-without-mirror-maker-monitoring`, `alerts/consumer-lag-alert/lag-alert-omitted-when-disabled`, `alerts/estimated-lag-alert/estimated-lag-alert-needs-the-lag-exporter`, all three `alerts/custom-lag-alerts` scenarios, `dashboards/dashboard-installation/lag-dashboard-only-with-the-lag-exporter`, `mirror-maker-dashboard-only-with-mirror-maker-monitoring` and `no-dashboards-when-disabled`.
+- [ ] 4.2 Robot tests for `metrics/consumer-group-lag-metrics` (both scenarios), `alerts/consumer-lag-alert/lag-above-the-threshold-fires-the-alert` and `dashboards/kafka-exporter-dashboard/dashboard-shows-consumer-group-lag`, run only when the lag exporter is enabled.
 - [ ] 4.3 Robot tests for `alerts/version-compatibility-alert/supported-version-raises-no-alert`, `alerts/missing-metrics-alert/stopped-monitoring-agent-raises-the-alert`, `metrics/monitoring-agent/cluster-status-is-published` and `alerts/mirror-maker-alerts/mirror-maker-down-raises-the-alarm` (the last only when Mirror Maker monitoring is installed).
 - [ ] 4.4 Decide whether alert rules should depend on `global.installDashboard`; if not, give them their own parameter (backward compatible, defaulting to the current behaviour) and remove the known issue from `monitoring/alerts`.

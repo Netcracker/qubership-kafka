@@ -19,26 +19,17 @@ Deploy Kafka In Active-Standby Mode
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
     [Tags]  id:KAFKA-TC-0033  manual  kafka  availability  jira:CPCAP-13074
-    ...  spec:availability/disaster-recovery/site-mode/active-standby-pair-replicates
+    ...  spec:availability/disaster-recovery/site-mode/deployed-mode-is-reported
     Skip  Manual test, steps in documentation
 
 Check Replication Between Active And Standby Side
     [Documentation]
-    ...  Preconditions:
-    ...  - Kafka deployed in Kubernetes cluster in active-standby mode
-    ...  - AKHQ available in each kafka side
-    ...  Steps:
-    ...  1. Navigate to AKHQ on active side
-    ...  2. Add topic with name topic1
-    ...  3. Add data to topic
-    ...  4. Navigate to AKHQ on standby side
-    ...  5. Check topic created
-    ...  Expected:
-    ...  - 3. Topic and data were added
-    ...  - 5. Topic successfully moved to standby side
-    [Tags]  id:KAFKA-TC-0034  manual  kafka  availability  jira:CPCAP-13075
-    ...  spec:availability/disaster-recovery/site-mode/active-standby-pair-replicates
-    Skip  Manual test, steps in documentation
+    ...  DEPRECATED: kept for history. This case covers message replication between the disaster recovery sides
+    ...  through Kafka Mirror Maker. That scheme is not used and is not recommended: the only supported disaster
+    ...  recovery option is the topic configuration backup mode (see KAFKA-TC-0035 and KAFKA-TC-0036). Mirror
+    ...  Maker replication between two independent Kafka clusters is covered by KAFKA-TC-0062.
+    [Tags]  id:KAFKA-TC-0034  manual  deprecated  kafka  availability  jira:CPCAP-13075
+    Skip  Deprecated, kept for history: Mirror Maker is not used for disaster recovery
 
 Check Topics Config Replication Via Backup Daemon
     [Documentation]
@@ -56,24 +47,25 @@ Check Topics Config Replication Via Backup Daemon
     ...  spec:availability/disaster-recovery/topic-configuration-backup-mode/topics-created-on-the-old-active-side-exist-after-switchover
     Skip  Manual test, steps in documentation
 
-Switchover For Kafka. Change Active And Standby Site
+Switchover Changes The Active And Standby Side
     [Documentation]
     ...  Preconditions:
-    ...  TODO: missing in CPCAP-13077
+    ...  - Two Kafka sides deployed as an active-standby pair with `global.disasterRecovery.topicsBackup.enabled`
+    ...  - Backup daemon running on the active side and scaled to 0 on the standby side
     ...  Steps:
     ...  1. Perform the switchover using the SiteManager functionality or Kafka disaster recovery REST server API
-    ...  2. Switch standby Kafka cluster to active mode. Run the following command from within any Kafka pod on the standby side:
-    ...  curl -XPOST -H "Content-Type: application/json" kafka-disaster-recovery.kafka-service:8068/sitemanager -d '{"mode":"active"}'
-    ...  3. Switch active Kafka cluster to standby mode. Run the following command from within any Kafka pod on the active side:
-    ...  curl -XPOST -H "Content-Type: application/json" kafka-disaster-recovery.kafka-service:8068/sitemanager -d '{"mode":"standby"}'
+    ...  2. Switch the standby Kafka cluster to active mode. Run the following command from within any Kafka pod on the standby side:
+    ...  curl -XPOST -H "Content-Type: application/json" kafka-site-manager.kafka-service:8080/sitemanager -d '{"mode":"active"}'
+    ...  3. Switch the active Kafka cluster to standby mode. Run the following command from within any Kafka pod on the active side:
+    ...  curl -XPOST -H "Content-Type: application/json" kafka-site-manager.kafka-service:8080/sitemanager -d '{"mode":"standby"}'
     ...  (kafka-service is the OpenShift/Kubernetes project/namespace of the Kafka cluster side)
-    ...  4. Add topic2 to active now kafka
-    ...  5. Check topic on standby side
+    ...  4. Check `status.disasterRecoveryStatus` of the KafkaService resource on both sides
+    ...  5. Check `GET /sitemanager` on both sides
     ...  Expected:
-    ...  - 2. Mode changed to active. KMM pod deleted
-    ...  - 3. Mode changed to standby. KMM pod created
-    ...  - 5. Topic moved
+    ...  - 2. Mode changed to active. Backup daemon scaled up and the latest full backup restored
+    ...  - 3. Mode changed to standby. Backup taken and the backup daemon then scaled to 0
+    ...  - 4. `status.disasterRecoveryStatus` passes through `running` and ends as `done` on both sides
+    ...  - 5. Each side reports its new mode
     [Tags]  id:KAFKA-TC-0036  manual  kafka  availability  jira:CPCAP-13077
-    ...  spec:availability/disaster-recovery/switchover/switchover-waits-for-replication
-    ...  spec:availability/disaster-recovery/site-mode/mirror-maker-is-stopped-on-the-active-side
+    ...  spec:availability/disaster-recovery/switchover/switchover-waits-for-a-backup-to-restore
     Skip  Manual test, steps in documentation

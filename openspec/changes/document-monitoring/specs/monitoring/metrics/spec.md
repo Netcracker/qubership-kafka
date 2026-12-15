@@ -2,17 +2,17 @@
 
 ## Purpose
 
-Kafka's own JMX metrics describe single brokers but say nothing about the state of the cluster as a whole, which is
-what alerts and dashboards need. Kafka therefore exposes broker JMX metrics, and the Kafka monitoring agent,
-installed by the `kafka-service` chart, collects cluster-level metrics. Prometheus scrapes both through service
-monitors.
+Kafka's own JMX metrics describe single brokers but say nothing about the state of the cluster as a whole, nor about
+consumers falling behind, which is what alerts and dashboards need. Kafka therefore exposes broker JMX metrics, the
+Kafka monitoring agent collects cluster-level metrics and the lag exporter publishes consumer group lag. Prometheus
+scrapes all of them through service monitors.
 
 ## ADDED Requirements
 
 ### Requirement: Monitoring agent
 
-With `monitoring.install: true` (default), the chart SHALL deploy `<global.name>-monitoring`, which collects cluster
-metrics every `monitoring.dataCollectionInterval` (default `10s`) and publishes them to Prometheus, including
+With `monitoring.install: true`, the chart SHALL deploy `<global.name>-monitoring`, which collects cluster
+metrics every `monitoring.dataCollectionInterval` and publishes them to Prometheus, including
 `kafka_cluster_status` for the state of the cluster and `kafka_cluster_unclean_election_topics` for topics with
 unclean leader election enabled.
 
@@ -29,8 +29,8 @@ unclean leader election enabled.
 ### Requirement: Broker JMX metrics
 
 Each Kafka broker SHALL expose its JMX metrics in Prometheus format. When monitoring is installed,
-`monitoring.serviceMonitorEnabled` is `true` (default) and Kafka is not external, the chart SHALL create a service
-monitor that scrapes them every `monitoring.serviceMonitor.jmxScrapeInterval` (default `60s`).
+`monitoring.serviceMonitorEnabled` is `true` and Kafka is not external, the chart SHALL create a service
+monitor that scrapes them every `monitoring.serviceMonitor.jmxScrapeInterval`.
 
 #### Scenario: Broker JMX metrics reach Prometheus
 
@@ -38,10 +38,27 @@ monitor that scrapes them every `monitoring.serviceMonitor.jmxScrapeInterval` (d
 - **THEN** Prometheus has broker metrics such as `kafka_server_ReplicaManager_Count_total` labelled with the Kafka
   namespace
 
+### Requirement: Consumer group lag metrics
+
+With `monitoring.lagExporter.enabled: true`, the chart SHALL run the lag exporter in the monitoring
+deployment and publish consumer group lag and partition offsets for the topics and consumer groups matching the
+configured white and black lists, so that a consumer falling behind is visible even though broker metrics alone do
+not show it.
+
+#### Scenario: Consumer lag is published
+
+- **WHEN** the lag exporter is enabled and a consumer group lags behind on a topic
+- **THEN** Prometheus has `kafka_consumergroup_lag` for that group and topic
+
+#### Scenario: Group outside the white list is not published
+
+- **WHEN** the lag exporter is enabled with a white list that does not match a lagging consumer group
+- **THEN** Prometheus has no `kafka_consumergroup_lag` for that group
+
 ### Requirement: Service monitors
 
 When monitoring is installed and `monitoring.serviceMonitorEnabled` is `true`, the chart SHALL create service
-monitors for the monitoring agent (cluster state scraped every `60s` by default), the broker JMX metrics, the lag
+monitors for the monitoring agent (cluster state scraped periodically), the broker JMX metrics, the lag
 exporter when enabled, and Mirror Maker monitoring when installed. With `monitoring.serviceMonitorEnabled: false`,
 no service monitor SHALL be created.
 

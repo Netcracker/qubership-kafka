@@ -3,8 +3,7 @@
 ## Purpose
 
 Topic configuration can be lost by an accidental delete or a failed migration, and recreating it by hand is slow
-and error-prone. The Kafka backup daemon, installed by the `kafka-service` chart with `backupDaemon.install: true`
-(default `false`), creates backups on a schedule, evicts old ones and exposes a REST API to start, find, inspect
+and error-prone. The Kafka backup daemon, installed by the `kafka-service` chart with `backupDaemon.install: true`, creates backups on a schedule, evicts old ones and exposes a REST API to start, find, inspect
 and delete backups.
 
 ## ADDED Requirements
@@ -12,7 +11,7 @@ and delete backups.
 ### Requirement: Backup daemon REST API
 
 The backup daemon SHALL be reachable through the service `<global.name>-backup-daemon` on port 8080, or on HTTPS port
-8443 when `global.tls.enabled` and `backupDaemon.tls.enabled` (default `true`) are both `true`. When
+8443 when `global.tls.enabled` and `backupDaemon.tls.enabled` are both `true`. When
 `global.secrets.backupDaemon.username` and `password` are set, operations that change state (backup, restore,
 eviction) SHALL require these credentials with basic authentication; when they are empty, authentication SHALL be
 disabled.
@@ -71,8 +70,7 @@ first newer backup. When no backup is that recent, it SHALL answer HTTP 404 with
 
 ### Requirement: Scheduled backups
 
-The daemon SHALL create a full backup on the cron schedule `backupDaemon.backupSchedule` (default `0 0 * * *`, every
-day at midnight).
+The daemon SHALL create a full backup on the cron schedule `backupDaemon.backupSchedule`.
 
 #### Scenario: Scheduled backup is created
 
@@ -81,12 +79,10 @@ day at midnight).
 
 ### Requirement: Backup eviction
 
-Full backups SHALL be evicted by the policy `backupDaemon.evictionPolicy` (default `0/1d,7d/delete`), a
+Full backups SHALL be evicted by the policy `backupDaemon.evictionPolicy`, a
 comma-separated list of `<start>/<interval>` rules. A rule `<start>/<interval>` keeps, among the backups older than
 `<start>`, only the newest backup within each `<interval>`-long window and deletes the rest; a rule
-`<start>/delete` deletes every backup older than `<start>`. With the default policy, backups older than 0 days are
-thinned to one per day, and backups older than 7 days are deleted. Granular backups SHALL be evicted by the policy
-`7d/delete`. A backup requested with `"allow_eviction":"False"` SHALL be marked not evictable and SHALL NOT be
+`<start>/delete` deletes every backup older than `<start>`. Granular backups SHALL be evicted by their own policy. A backup requested with `"allow_eviction":"False"` SHALL be marked not evictable and SHALL NOT be
 removed by the eviction policy. `POST /evict/<id>` SHALL delete the named backup immediately, whatever the
 eviction policy says.
 
@@ -115,12 +111,3 @@ backups. The pod liveness and readiness probes SHALL use `/health/live` and `/he
 
 - **WHEN** a backup has completed and `/health` is called
 - **THEN** the response contains the storage usage and the ID of the last backup
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- This spec does not state whether the read-only endpoints (`/jobstatus`, `/listbackups`, `/find`, `/health`)
-  require the configured credentials. That has to be confirmed against the daemon before it is specified.
-- `docs/public/backup-daemon.md` documents an incremental find endpoint `/icremental/find`. The Kafka scripts make
-  no incremental backups, so no incremental behaviour is specified.

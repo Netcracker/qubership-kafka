@@ -11,7 +11,7 @@ that read-only access can be handed out without handing out broker credentials.
 
 ### Requirement: AKHQ deployment
 
-With `akhq.install: true` (default), the operator SHALL deploy AKHQ connected to the managed or external Kafka, with
+With `akhq.install: true`, the operator SHALL deploy AKHQ connected to the managed or external Kafka, with
 its UI served on port 8080.
 
 #### Scenario: AKHQ shows the cluster topics
@@ -22,7 +22,7 @@ its UI served on port 8080.
 ### Requirement: AKHQ exposure
 
 The chart SHALL create an Ingress for AKHQ when `akhq.ingress.host` is set, and an HTTPRoute on the gateway in
-`akhq.envoyGateway.parentRefs` when `akhq.envoyGateway.enabled` is `true` (default), on plain Kubernetes with the
+`akhq.envoyGateway.parentRefs` when `akhq.envoyGateway.enabled` is `true`, on plain Kubernetes with the
 Gateway API available. Only the resource matching the cluster's gateway type SHALL be created.
 
 #### Scenario: Ingress for a configured host

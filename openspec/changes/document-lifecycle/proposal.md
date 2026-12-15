@@ -29,7 +29,7 @@ changes no code, CRD or chart parameter.
 4. In `kafka_reconciler.go`, when the previous status cannot be read, the code writes to the returned status
    pointer, which can be nil.
 5. `docs/public/kraft-migration.md` does not say that the chart refuses to render a migration without
-   `kafka.zookeeperConnect`, or that `kafka.kraft.migrationTimeout` (default 600 seconds) limits each step.
+   `kafka.zookeeperConnect`, or that `kafka.kraft.migrationTimeout` limits each step.
 6. Several pipeline tests (`KAFKA-TC-0030`, `KAFKA-TC-0048`, `KAFKA-TC-0049`, `KAFKA-TC-0056`) have "TODO: missing"
    preconditions, steps or expected results.
 

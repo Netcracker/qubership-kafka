@@ -11,8 +11,7 @@ transformations to the Kafka Mirror Maker configuration declaratively with the `
 
 ### Requirement: KmmConfig processing scope
 
-The operator SHALL process `KmmConfig` resources only when `operator.kmmConfiguratorEnabled` is `true` (default
-`false`) and Mirror Maker is installed, in the namespaces it watches. Only changes of the resource spec SHALL
+The operator SHALL process `KmmConfig` resources only when `operator.kmmConfiguratorEnabled` is `true` and Mirror Maker is installed, in the namespaces it watches. Only changes of the resource spec SHALL
 trigger processing; status updates SHALL NOT.
 
 #### Scenario: KmmConfig is ignored when the configurator is disabled
@@ -84,10 +83,3 @@ Deleting a `KmmConfig` SHALL NOT remove its topics or transformations from the K
 
 - **WHEN** a processed `KmmConfig` is deleted
 - **THEN** its topics are still in the flow's topic list
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- Deleting a `KmmConfig` leaves its topics and transformations replicating forever, with no resource left that
-  records why. There is no supported way to undo a `KmmConfig` other than editing the config map by hand.

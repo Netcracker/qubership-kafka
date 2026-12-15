@@ -11,7 +11,7 @@ accept SCRAM and OAuth bearer tokens, and can authenticate to ZooKeeper.
 
 ### Requirement: SASL authentication by default
 
-When `global.secrets.kafka.disableSecurity` is `false` (default) and credentials are set, every client listener
+When `global.secrets.kafka.disableSecurity` is `false` and credentials are set, every client listener
 SHALL require SASL authentication with `SCRAM-SHA-512` or `OAUTHBEARER`, and inter-broker traffic SHALL use
 `SCRAM-SHA-512`.
 
@@ -61,10 +61,10 @@ authorization.
 ### Requirement: OAuth bearer tokens
 
 Brokers SHALL accept an OAuth access token only when its issuer is listed in `kafka.idpWhitelist` and its signature
-verifies against a configured key. With an empty `kafka.idpWhitelist` (default) every OAuth authentication SHALL be
+verifies against a configured key. With an empty `kafka.idpWhitelist` every OAuth authentication SHALL be
 rejected. Public keys for signature validation SHALL be read from the `<global.name>-public-certs` secret, where each
 file name without extension is the key ID (`kid`). Roles SHALL be read from the token claim at
-`kafka.tokenRolesPath` (default `resource_access.account.roles`).
+`kafka.tokenRolesPath`.
 
 #### Scenario: Token from a whitelisted issuer is accepted
 
@@ -100,7 +100,7 @@ ZooKeeper with SASL. When no ZooKeeper credentials are set, brokers SHALL connec
 
 ### Requirement: ZooKeeper znode ACLs
 
-When `kafka.zookeeperSetACL` is `true` (default `false`), brokers SHALL create znodes with ACLs that give full
+When `kafka.zookeeperSetACL` is `true`, brokers SHALL create znodes with ACLs that give full
 access only to the Kafka ZooKeeper user and read access to others, except `/consumers` and `/config`, which stay
 open so that older clients and tools keep working.
 

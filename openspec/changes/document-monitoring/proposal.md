@@ -8,11 +8,11 @@ CRD or chart parameter.
 
 ## What Changes
 
-- Add four specs to the `monitoring` domain, back-filled from:
+- Add three specs to the `monitoring` domain, back-filled from:
   - tests: `monitoring/metrics.robot`, `monitoring/alerts.robot`, `monitoring/dashboards_tests.robot`
   - docs: `docs/public/monitoring.md`, `docs/public/alerts.md`, `docs/public/installation.md` (Monitoring parameters)
   - code: `kafka-service` chart `values.yaml`, `templates/prometheus_rules.yaml`, `templates/kmm_prometheus_rules.yaml`,
-    `templates/_helpers.tpl` (lag rules), dashboard and service monitor templates
+    `templates/_helpers.tpl` (lag rules), dashboard, lag exporter and service monitor templates
 - Link existing tests with `spec:` tags and set each suite's capability metadata.
 
 ### Differences between docs and code found while back-filling
@@ -35,10 +35,14 @@ CRD or chart parameter.
 
 ### New Capabilities
 
-- `monitoring/metrics`: Monitoring agent, broker JMX metrics, service monitors.
-- `monitoring/alerts`: Cluster availability, resource, partition distribution, version and Mirror Maker alerts.
-- `monitoring/consumer-lag`: Lag exporter, default and custom lag alerts.
-- `monitoring/dashboards`: Dashboard installation and the Kafka Monitoring dashboard.
+- `monitoring/metrics`: Monitoring agent, broker JMX metrics, consumer group lag metrics, service monitors.
+- `monitoring/alerts`: Cluster availability, resource, partition distribution, consumer lag, version and Mirror
+  Maker alerts.
+- `monitoring/dashboards`: Dashboard installation, the Kafka Monitoring and Kafka Exporter dashboards.
+
+Consumer lag is not a capability of its own: it is a function of the system that spans all three — the lag exporter
+publishes the metrics, the chart renders lag alert rules from them, and the Kafka Exporter dashboard displays them.
+Each part is specified in the capability it belongs to.
 
 ### Modified Capabilities
 

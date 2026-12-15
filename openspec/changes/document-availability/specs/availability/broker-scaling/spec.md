@@ -35,14 +35,13 @@ or more, the existing brokers SHALL be restarted with the new default. The defau
 ### Requirement: Automatic partition reassignment
 
 When `kafka.scaling.reassignPartitions` is `true`, the operator SHALL, after each broker rollout, wait up to
-`kafka.scaling.allBrokersStartTimeoutSeconds` (default 600) for all brokers to be available and then reassign
-partitions topic by topic, waiting up to `kafka.scaling.topicReassignmentTimeoutSeconds` (default 300) per topic,
-until no broker's partition-leader skew is above 5 percent. The `kafka` chart default is `false`, which disables
-this reassignment.
+`kafka.scaling.allBrokersStartTimeoutSeconds` for all brokers to be available and then reassign
+partitions topic by topic, waiting up to `kafka.scaling.topicReassignmentTimeoutSeconds` per topic,
+until no broker's partition-leader skew is above 5 percent. By default this reassignment is disabled.
 
 #### Scenario: Chart default does not reassign partitions
 
-- **WHEN** `kafka.replicas` is increased and `kafka.scaling.reassignPartitions` keeps its default `false`
+- **WHEN** `kafka.replicas` is increased and `kafka.scaling.reassignPartitions` keeps its default value
 - **THEN** existing partitions stay on the brokers they were on
 
 #### Scenario: Enabled reassignment spreads leaders to new brokers
@@ -63,8 +62,8 @@ A reassignment that fails or does not finish within its timeout SHALL set
 
 ### Requirement: Scale in
 
-When `kafka.replicas` is decreased and `kafka.scaling.brokerDeploymentScaleInEnabled` is `true` (the `kafka`
-chart default), the operator SHALL scale the deployments of brokers with ids above the new `kafka.replicas` to 0
+When `kafka.replicas` is decreased and `kafka.scaling.brokerDeploymentScaleInEnabled` is `true` (the
+`kafka` chart default), the operator SHALL scale the deployments of brokers with ids above the new `kafka.replicas` to 0
 replicas. It SHALL NOT delete those deployments or their PVCs and SHALL NOT move their partitions; partitions
 have to be moved off beforehand with `kafka-partitions.sh release_broker` (see
 `topic-management/partition-reassignment`) or Cruise Control.
@@ -78,13 +77,3 @@ have to be moved off beforehand with `kafka-partitions.sh release_broker` (see
 
 - **WHEN** `kafka.replicas` is lowered with `kafka.scaling.brokerDeploymentScaleInEnabled: false`
 - **THEN** the excess broker deployments keep running
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- Scale-in does not check whether the brokers being stopped still hold the only replica of a partition, and does
-  not move partitions off them. Lowering `kafka.replicas` without draining the brokers first makes those
-  partitions unavailable, and the operator reports no error.
-- `docs/public/scaling.md` states that partitions are reassigned after every scale-out. With the `kafka` chart
-  defaults (`kafka.scaling.reassignPartitions: false`) nothing is reassigned.

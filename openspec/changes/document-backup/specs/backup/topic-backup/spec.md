@@ -95,13 +95,3 @@ enabled (see `security/authorization`).
 - **WHEN** topics and their allow and deny ACLs are backed up with `mode` `acl`, deleted, and restored with `mode`
   `acl`
 - **THEN** the topics and the same ACLs exist again
-
-## Known Issues
-
-These describe current behaviour that is considered wrong or incomplete. They are not requirements.
-
-- The ACL backup does not store the resource pattern type, and the restore recreates every ACL as `LITERAL`. A
-  `PREFIXED` ACL therefore comes back as a literal ACL for the prefix string, silently changing which resources it
-  covers. No pattern-type behaviour is specified until this is fixed.
-- `docs/public/backup-daemon.md` states that a restore cannot run without `dbs`, and calls the regex parameter
-  `topic-regex`. The API accepts a restore without `dbs` and the parameter is `topic_regex`.

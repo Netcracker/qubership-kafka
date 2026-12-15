@@ -43,7 +43,7 @@ explicitly; an explicit value SHALL win.
 
 ### Requirement: Heap size
 
-Each broker JVM SHALL start with initial and maximum heap equal to `kafka.heapSize` megabytes (default 256).
+Each broker JVM SHALL start with initial and maximum heap equal to `kafka.heapSize` megabytes.
 
 #### Scenario: Heap follows the parameter
 
@@ -86,7 +86,7 @@ count.
 
 ### Requirement: Configuration rollout
 
-When broker settings change, the operator SHALL restart the brokers. With `kafka.rollingUpdate: true` (default), it
+When broker settings change, the operator SHALL restart the brokers. With `kafka.rollingUpdate: true`, it
 SHALL restart them one at a time and wait for each to be ready before the next. With rolling update disabled, it
 SHALL restart them without waiting for each.
 
