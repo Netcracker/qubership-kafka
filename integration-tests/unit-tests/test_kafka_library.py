@@ -17,21 +17,19 @@ import sys
 import unittest
 from unittest import mock
 
-from kafka.protocol.admin import DescribeConfigsResponse_v2
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'robot', 'tests', 'shared', 'lib'))
 
 import KafkaLibrary  # noqa: E402
 
 
-def config_entry(name, value):
-    return name, value, False, 4, False, []
+def resource_config(name, value, read_only=False, is_default=True):
+    return {'name': name, 'value': value, 'read_only': read_only, 'is_default': is_default,
+            'config_source': 'DEFAULT_CONFIG' if is_default else 'DYNAMIC_TOPIC_CONFIG'}
 
 
-def describe_response(broker_id, entries, error_code=0, error_message=None):
-    return DescribeConfigsResponse_v2(
-        throttle_time_ms=0,
-        resources=[(error_code, error_message, 4, str(broker_id), entries)])
+def describe_configs_response(resources_by_type):
+    """``KafkaAdminClient.describe_configs`` of kafka-python 3.x returns a nested dict."""
+    return resources_by_type
 
 
 class KafkaLibraryTest(unittest.TestCase):
@@ -45,8 +43,9 @@ class KafkaLibraryTest(unittest.TestCase):
         admin = mock.Mock()
         admin.describe_cluster.return_value = {
             'brokers': [{'node_id': broker_id} for broker_id in responses_by_broker]}
-        admin.describe_configs.side_effect = lambda config_resources: [
-            responses_by_broker[int(resource.name)] for resource in config_resources]
+        admin.describe_configs.side_effect = lambda config_resources: describe_configs_response({
+            'broker': {resource.name: responses_by_broker[int(resource.name)]
+                       for resource in config_resources}})
         patcher = mock.patch.object(self.library, '_KafkaLibrary__build_admin_client', return_value=admin)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -78,19 +77,40 @@ class GetBrokerPropertiesTest(KafkaLibraryTest):
 
     def test_properties_of_every_broker_are_returned(self):
         self.mock_admin({
-            1: describe_response(1, [config_entry('num.io.threads', '8'), config_entry('custom.secret', None)]),
-            2: describe_response(2, [config_entry('num.io.threads', '16')]),
+            1: {'num.io.threads': resource_config('num.io.threads', '8'),
+                'custom.secret': resource_config('custom.secret', None)},
+            2: {'num.io.threads': resource_config('num.io.threads', '16')},
         })
         self.assertEqual({
             '1': {'num.io.threads': '8', 'custom.secret': None},
             '2': {'num.io.threads': '16'},
         }, self.library.get_broker_properties())
 
-    def test_describe_error_fails(self):
-        self.mock_admin({1: describe_response(1, [], error_code=29, error_message='denied')})
-        with self.assertRaises(AssertionError):
-            self.library.get_broker_properties()
-        self.library.builtin.fail.assert_called_once_with('Failed to describe configs of broker 1: denied')
+    def test_broker_without_dynamic_configs_returns_empty_dict(self):
+        self.mock_admin({1: {}})
+        self.assertEqual({'1': {}}, self.library.get_broker_properties())
+
+
+class GetTopicConfigsTest(KafkaLibraryTest):
+
+    def mock_topic_configs(self, topic, configs):
+        admin = mock.Mock()
+        admin.describe_configs.return_value = {'topic': {topic: configs}}
+        return admin
+
+    def test_value_of_topic_config_is_returned(self):
+        admin = self.mock_topic_configs('kafka-topic-tests', {
+            'cleanup.policy': resource_config('cleanup.policy', 'delete'),
+            'delete.retention.ms': resource_config('delete.retention.ms', '43200000'),
+        })
+        self.assertEqual('delete', self.library.get_value_of_topic_config(admin, 'kafka-topic-tests',
+                                                                         'cleanup.policy'))
+        self.assertEqual('43200000', self.library.get_value_of_topic_config(
+            admin, 'kafka-topic-tests', 'delete.retention.ms'))
+
+    def test_unknown_topic_config_returns_none(self):
+        admin = self.mock_topic_configs('kafka-topic-tests', {})
+        self.assertIsNone(self.library.get_value_of_topic_config(admin, 'kafka-topic-tests', 'cleanup.policy'))
 
 
 if __name__ == '__main__':

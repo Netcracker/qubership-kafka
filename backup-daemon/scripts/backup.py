@@ -103,14 +103,16 @@ class Backup:
                 topics = [s for s in topics if pattern.match(s)]
 
         for topic in topics:
+            # kafka-python 3.0 describe_configs returns
+            # {resource_type: {resource_name: {config_name: config_data}}}
             configs = cli.describe_configs(config_resources=[ConfigResource(ConfigResourceType.TOPIC, topic)])
-            config_list = configs[0].resources[0][4]
+            config_list = configs.get('topic', {}).get(topic, {})
             if len(config_list) == 0:
                 logging.error(f"Specified Kafka topic '{topic}' not found.")
                 sys.exit(1)
             conf = {}
-            for c in config_list:
-                conf[c[0]] = c[1]
+            for name, data in config_list.items():
+                conf[name] = data.get('value')
             topic_config = cli.describe_topics([topic])[0]
             num = len(topic_config['partitions'])
             rf = len(topic_config['partitions'][0]['replicas'])
