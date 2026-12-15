@@ -46,12 +46,26 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('image-pr-{0}', github.ref) || format('image-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ${{ github.event_name == 'pull_request' && format('image-pr-{0}', github.ref)
+      || (github.event_name == 'push' && github.ref != 'refs/heads/main' && github.event.deleted != true
+        && format('image-push-{0}', github.ref))
+      || format('image-run-{0}', github.run_id) }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request'
+      || (github.event_name == 'push' && github.ref != 'refs/heads/main' && github.event.deleted != true) }}
 
 jobs:
+  prechecks:
+    uses: Netcracker/platform-ci-toolkit/.github/workflows/prechecks.yml@fa6db070b85f99a92223b3da4094456919c37ecd
+    permissions:
+      contents: read
+    with:
+      skill-paths: agent-packages/troubleshoot-kafka/.apm/skills
+
   multiplatform_build:
-    uses: Netcracker/platform-ci-toolkit/.github/workflows/docker-buildx.yml@f6faadd4c83208d3b8ce442ef8117af0a5269387 # main
+    needs: prechecks
+    uses: Netcracker/platform-ci-toolkit/.github/workflows/docker-buildx.yml@fa6db070b85f99a92223b3da4094456919c37ecd
     permissions:
       contents: read
       packages: write
