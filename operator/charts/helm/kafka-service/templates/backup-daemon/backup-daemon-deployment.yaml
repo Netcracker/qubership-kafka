@@ -66,12 +66,11 @@ spec:
         {{ .Values.backupDaemon.tolerations | toYaml | indent 8 | trim }}
       {{- end }}
       securityContext:
-        {{- $podSecurityContext := include "kafka-service.globalPodSecurityContext" . | fromYaml }}
-        {{- $podSecurityContext = mergeOverwrite $podSecurityContext (.Values.backupDaemon.securityContext | default dict) }}
-        {{- toYaml $podSecurityContext | nindent 8 }}
+        {{- $securityContext := mergeOverwrite (include "kafka-service.globalPodSecurityContext" . | fromYaml) (.Values.backupDaemon.securityContext | default dict) }}
         {{- if and (ne (.Values.INFRA_KAFKA_FS_GROUP | toString) "<nil>") .Values.global.cloudIntegrationEnabled }}
-        fsGroup: {{ .Values.INFRA_KAFKA_FS_GROUP }}
+        {{- $_ := set $securityContext "fsGroup" .Values.INFRA_KAFKA_FS_GROUP }}
         {{- end }}
+        {{- toYaml $securityContext | nindent 8 }}
       {{- if .Values.backupDaemon.priorityClassName }}
       priorityClassName: {{ .Values.backupDaemon.priorityClassName | quote }}
       {{- end }}
