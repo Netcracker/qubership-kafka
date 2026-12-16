@@ -16,12 +16,14 @@ build in `integration-kafka-build.yml` is unrelated and is not touched.
 
 ## Decisions
 
-### Run the pre-check inside the shared build workflow
+### Run the pre-check inside the shared prechecks workflow
 
-The reusable `docker-buildx.yml` already runs the `helm-precheck` action on every chart it is given. Calling it
-from `build.yml` with `helm-template-extra-args: "--api-versions gateway.networking.k8s.io/v1 --api-versions
-networking.k8s.io/v1/Ingress"` avoids a separate `helm-precheck.yaml` and keeps one definition of the check
-across repositories, for both `kafka` and `kafka-service`.
+At the pinned toolkit commit, the Helm pre-check (`helm lint`, `helm template`, `kubeconform`) is a job inside
+the reusable `prechecks.yml`, not inside `docker-buildx.yml`. Calling `prechecks` from `build.yml` avoids a
+separate `helm-precheck.yaml` and keeps one definition of the check across repositories, for both `kafka` and
+`kafka-service`. `helm-template-extra-args: "--api-versions gateway.networking.k8s.io/v1 --api-versions networking.k8s.io/v1/Ingress --api-versions policy/v1/PodDisruptionBudget"`
+is passed to `prechecks`, because that is the workflow that accepts it. It makes the HTTPRoute and Ingress
+templates render, and the PodDisruptionBudget render as `policy/v1`.
 
 ### Three values profiles per chart
 
@@ -39,34 +41,39 @@ as text, which share keys such as `runAsUser` and `runAsGroup` once a component 
 
 New behaviour: `defaultLabels` is parsed with `fromYaml` into a map and the extra key is set on that map with
 `set`, rendered once with `toYaml`. The backup-daemon security context is merged with `mergeOverwrite` before
-being rendered once. Precedence is unchanged in both cases, so resolved values are the same. `fsGroup` is still
-appended separately after the merged map, because the chart's default `backupDaemon.securityContext` does not
-set `fsGroup`, so no duplicate is introduced there today.
+being rendered once. `fsGroup` from `INFRA_KAFKA_FS_GROUP` is set on the same map when cloud integration is
+enabled. Precedence is unchanged, so resolved values are the same.
 
 ### Pin the reusable workflow to a commit SHA
 
 The caller pins `docker-buildx.yml` to a full SHA, so that a change in the toolkit cannot alter this
-repository's build unnoticed. The caller grants only `contents: read` and `packages: write`. The pin was
-corrected once during this change, from a branch-tracking ref to the toolkit's `main`-equivalent commit SHA.
+repository's build unnoticed. The caller grants only `contents: read` and `packages: write`.
+`multiplatform_build` also carries `needs: prechecks`. Both shared workflows are pinned to the same toolkit
+commit, so that this repository calls one known-good revision.
+
+The build's `concurrency` group and `cancel-in-progress` cover pull requests and pushes to any branch other than
+`main`, excluding a branch-deletion event: a new run cancels the previous run for the same ref. A push to `main`,
+a release, and a `workflow_dispatch` run keep a unique-per-run group and are never cancelled, because those
+builds must run to completion and publish.
 
 ### Local execution with `act`
 
 `.actrc` selects `build.yml`, the `multiplatform_build` job, `linux/amd64` and a runner image. The shared
 workflow detects `env.ACT`, builds changed components for AMD64, loads images locally and skips registry login
-and push.
+and push. Because `multiplatform_build` needs `prechecks`, `act` runs the `prechecks` jobs first.
 
 ## Risks and trade-offs
 
-- The pre-check now runs on every build, including builds that do not touch either chart, so a chart defect can
-  fail an unrelated change.
+- The pre-check runs on branch pushes, pull requests and manual dispatches, including those that do not touch
+  either chart, so a chart defect can fail an unrelated change. Releases, tag pushes and ref deletions skip it.
+- `agent-packages/**` is in `paths-ignore`, so a change to skill files alone does not start the workflow and is
+  not validated by it.
 - Image selection moves from repository scripts to the toolkit. Component `changeset` entries in
-  `.github/dev-build-config.cfg` must list every path that influences an image, otherwise it is not rebuilt. A
-  later, separate commit on this branch narrowed the two transfer-image components' match-all `changeset`
-  entries to their Docker, chart and docs paths; that narrowing should be reviewed as its own decision.
+  `.github/dev-build-config.cfg` must list every path that influences an image, otherwise it is not rebuilt. The
+  two transfer-image components keep a match-all `changeset`, so any change rebuilds them.
 - The `kubeconform` schemas are those bundled in the pre-check image. Custom resources without a schema are
   skipped, so they are not validated.
-- The backup-daemon `fsGroup` line remains a latent duplicate risk if a future change gives
-  `backupDaemon.securityContext` a default `fsGroup`.
+
 
 ## Migration
 

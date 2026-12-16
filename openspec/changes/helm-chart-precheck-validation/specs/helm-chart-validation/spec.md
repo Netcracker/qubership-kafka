@@ -36,7 +36,8 @@ render in resource kinds.
 
 ### Requirement: Pre-check on Build
 
-The build workflow SHALL run a Helm pre-check on every chart. The pre-check SHALL run `helm lint`, render each
+The build workflow SHALL run a Helm pre-check on every chart for branch pushes, pull requests and manual
+dispatches. Releases, tag pushes and ref deletions SHALL skip it. The pre-check SHALL run `helm lint`, render each
 chart with every profile in its `value-profiles/`, and validate the rendered manifests with `kubeconform`. A
 failure of any step, in either chart, SHALL fail the build.
 
@@ -50,6 +51,11 @@ failure of any step, in either chart, SHALL fail the build.
 - **WHEN** the pre-check renders either chart
 - **THEN** the API versions `gateway.networking.k8s.io/v1` and `networking.k8s.io/v1/Ingress` are available, so
   HTTPRoute and Ingress templates are rendered and validated
+
+#### Scenario: PodDisruptionBudget renders as policy/v1
+
+- **WHEN** the pre-check renders a profile that enables the PodDisruptionBudget
+- **THEN** it renders with `apiVersion: policy/v1` and is validated
 
 ### Requirement: Local Chart Checks
 
@@ -78,6 +84,12 @@ component `securityContext` value into the global pod security context, the more
 - **WHEN** the `kafka-service` backup-daemon deployment is rendered with a component `securityContext` value
   that overlaps the global pod security context
 - **THEN** the overlapping key appears once, with the component's value
+
+#### Scenario: Backup-daemon fsGroup from the platform
+
+- **WHEN** `INFRA_KAFKA_FS_GROUP` is set, `global.cloudIntegrationEnabled` is true and the component
+  `securityContext` also sets `fsGroup`
+- **THEN** `fsGroup` appears once, with the value of `INFRA_KAFKA_FS_GROUP`
 
 #### Scenario: Output is unchanged apart from duplicates
 
