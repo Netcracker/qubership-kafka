@@ -70,7 +70,8 @@ and push. Because `multiplatform_build` needs `prechecks`, `act` runs the `prech
   not validated by it.
 - Image selection moves from repository scripts to the toolkit. Component `changeset` entries in
   `.github/dev-build-config.cfg` must list every path that influences an image, otherwise it is not rebuilt. The
-  two transfer-image components keep a match-all `changeset`, so any change rebuilds them.
+  two transfer-image components list only their Dockerfile folder, their own chart and `docs/`, the paths they
+  copy, so other changes do not rebuild them.
 - The `kubeconform` schemas are those bundled in the pre-check image. Custom resources without a schema are
   skipped, so they are not validated.
 
