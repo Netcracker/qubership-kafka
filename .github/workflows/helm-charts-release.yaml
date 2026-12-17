@@ -116,52 +116,13 @@ jobs:
 
       - name: "Chart release"
         id: update-versions
-        uses: netcracker/qubership-workflow-hub/actions/charts-values-update-action@8c6dbeb901920bae9f40d7d7b646d8d9127e1ce7 # v2.4.0
+        uses: netcracker/qubership-workflow-hub/actions/charts-values-update-action@ef1c441cc084a98818a0f7376bf9f0557f863d5b
         with:
           release-version: ${{ inputs.release }}
           config-file: .github/charts-values-update-config.yaml
           default-tag: ${{ inputs.release }}
           package-charts: true
-          publish-charts: false
-
-      - name: "Configure helm (pinned)"
-        uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2  # v5.0.0
-        with:
-          version: v4.3.2
-
-      - name: "Publish helm charts"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_ACTOR: ${{ github.actor }}
-        run: |
-          helm version --short
-          echo "${GH_TOKEN}" | helm registry login -u "${GH_ACTOR}" --password-stdin ghcr.io
-          for chart in "${GITHUB_WORKSPACE}"/.cr-release-packages/*.tgz; do
-            helm push "${chart}" "oci://ghcr.io/${GITHUB_REPOSITORY,,}"
-          done
-          helm registry logout ghcr.io
-
-      - name: "Checkout chart metadata script"
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
-        with:
-          repository: netcracker/qubership-workflow-hub
-          ref: 8c6dbeb901920bae9f40d7d7b646d8d9127e1ce7  # v2.4.0, same as the action above
-          path: .workflow-hub
-          sparse-checkout: actions/charts-values-update-action/chart-metadata.sh
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: "Get chart metadata"
-        run: |
-          script=".workflow-hub/actions/charts-values-update-action/chart-metadata.sh"
-          chmod +x "${script}"
-          "${script}" "${GITHUB_WORKSPACE}/.cr-release-packages" "./charts_meta"
-
-      - name: "Upload charts meta"
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: charts-meta.json
-          path: "./charts_meta/*.json"
+          publish-charts: true
 
       - name: "Debug"
         env:
