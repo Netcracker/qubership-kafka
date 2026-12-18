@@ -1,5 +1,7 @@
 # Proposal
 
+Tracked by CPCAP-16987. This change covers acceptance criteria AC-2, AC-3, AC-4 and AC-5; AC-1 covers the external PVC resize job.
+
 ## Why
 
 An external resize job replaces Kafka and backup-daemon PVCs with a larger size and records the previous size in the `pvc-changed-by-job-from` annotation. If the deploy parameter is still the old size, a later reconcile or Helm upgrade rolls the cluster against that stale parameter while the volume already has the new size.

@@ -17,6 +17,7 @@ See proposal.md for why the resize job must not be followed by a reconcile or He
 - A new CRD field or API version.
 - A Helm hook Job to strip the annotation.
 - Changing ordinary Kafka volume expansion that has no `pvc-changed-by-job-from` annotation.
+- An automated end-to-end resize scenario in the qubership-kafka integration tests: the resize job and Kubernetes PVC migration live in the external resize pipeline, and the Robot suite runs in docker-compose without Kubernetes/PVC resources.
 
 ## Decisions
 
@@ -47,7 +48,8 @@ The backup-daemon reconciler, at the start of its reconcile, loads `data-<name>-
 ## Risks / Trade-offs
 
 - [Backup-daemon reconciler can clear the annotation on any later reconcile, including one that happens before the Helm upgrade] → The chart is the gate for the upgrade. An operator reconcile that runs while the annotation is still the only record of a stale size will remove that record.
-- [Helm compares the storage strings, not Kubernetes quantities] → `1Gi` and `1024Mi` fail the chart check even though the operator would treat them as equal.
+- [Helm compares the storage strings, not Kubernetes quantities] → `1Gi` and `1024Mi` fail the chart check even though the operator would treat them as equal. Backup Daemon storage is documented to be specified in Gi.
+- [Helm `lookup` returns nothing when the chart is rendered without cluster access, for example in Argo CD] → The Helm upgrade check is skipped in such environments.
 - [A failed Kafka status write still updates the CR status] → A status update can enqueue one extra reconcile. That pass hits the same terminal error and does not continue into resource updates.
 
 ## Migration Plan

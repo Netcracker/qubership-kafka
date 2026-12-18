@@ -34,6 +34,8 @@ The following topics are covered in this chapter:
 * [Container Failed with Error: container has runAsNonRoot and image will run as root](#container-failed-with-error-container-has-runasnonroot-and-image-will-run-as-root)
 * [Pod Evicted with Error: The node was low on resource: ephemeral-storage](#pod-evicted-with-error-the-node-was-low-on-resource-ephemeral-storage)
 * [CRD Creation Failed on OpenShift 3.11](#crd-creation-failed-on-openshift-311)
+* [Kafka Reconcile Fails After PVC Resize Job](#kafka-reconcile-fails-after-pvc-resize-job)
+* [Kafka Service Upgrade Fails After PVC Resize Job](#kafka-service-upgrade-fails-after-pvc-resize-job)
 <!-- TOC -->
 
 ## ZooKeeper Failure
@@ -1720,3 +1722,87 @@ Comment or delete row `type: object`, and then apply the CRD manually.
 ### Recommendations
 
 Not applicable
+
+## Kafka Reconcile Fails After PVC Resize Job
+
+### Description
+
+After the PVC resize job changes a Kafka PVC, the Kafka operator checks the PVC before any other reconcile work. If the PVC
+carries the `pvc-changed-by-job-from` annotation and its storage request differs from the deploy size, the reconcile fails
+with a failed status. The error is terminal: the operator does not retry the reconcile until the Kafka custom resource
+changes.
+
+This happens when the resize job has already changed the PVC size but the deploy parameter still has the old size.
+
+### Alerts
+
+Not applicable
+
+### Stack trace
+
+```text
+PVC pvc-kafka-1 size after resize job is 2Gi but deploy parameter is 1Gi
+```
+
+or, for the KRaft migration controller PVC:
+
+```text
+PVC pvc-kafka-kraft-controller size after resize job is 2Gi but deploy parameter is 1Gi
+```
+
+### How to solve
+
+1. Check the requested storage size of the resized PVC:
+
+   ```sh
+   kubectl get pvc <pvc-name> -n <namespace> -o jsonpath='{.spec.resources.requests.storage}'
+   ```
+
+2. Set the deploy parameter to the same size:
+   * `kafka.storage.size` (Kafka CR `spec.storage.size`) for broker PVCs `pvc-<name>-<broker-id>`;
+   * `kafka.migrationController.storage.size` (Kafka CR `spec.migrationController.storage.size`) for `pvc-<name>-kraft-controller`.
+
+   Specify the size in Gi (for example, `2Gi`), the same as in the PVC request.
+
+3. Redeploy or run the rolling update. After the matching PVC update, the operator removes `pvc-changed-by-job-from` from the PVC.
+
+### Recommendations
+
+Do not edit the `pvc-changed-by-job-from` annotation manually to bypass the check: update the deploy size so the cluster configuration matches the actual volume size.
+
+## Kafka Service Upgrade Fails After PVC Resize Job
+
+### Description
+
+During `helm upgrade` of the `kafka-service` chart, the chart reads the Backup Daemon PVC
+`data-<name>-backup-daemon` from the cluster. If the PVC has the `pvc-changed-by-job-from` annotation and its storage
+request differs from `backupDaemon.storage`, Helm aborts the release before applying it.
+
+### Alerts
+
+Not applicable
+
+### Stack trace
+
+```text
+Error: execution error at (...): PVC data-kafka-backup-daemon size after resize job is 2Gi but backupDaemon.storage is 1Gi
+```
+
+### How to solve
+
+1. Check the requested storage size of the Backup Daemon PVC:
+
+   ```sh
+   kubectl get pvc data-<name>-backup-daemon -n <namespace> -o jsonpath='{.spec.resources.requests.storage}'
+   ```
+
+2. Set `backupDaemon.storage` to the same size in Gi (for example, `2Gi`).
+3. Run `helm upgrade` again. After the upgrade, the Backup Daemon reconciler removes the annotation from the PVC.
+
+**Note**: the chart reads the PVC with Helm `lookup`, which is available only during a real `helm install` /
+`helm upgrade` against a cluster. `helm template` and offline GitOps rendering do not see the PVC, so this check is
+skipped there; make sure `backupDaemon.storage` matches the PVC size before such a deployment.
+
+### Recommendations
+
+Run the rolling update with the updated `backupDaemon.storage` instead of changing the PVC annotations manually.

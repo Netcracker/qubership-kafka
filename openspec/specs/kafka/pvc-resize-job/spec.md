@@ -15,15 +15,20 @@ Before creating or updating any other Kafka resource, the operator MUST reject t
 - **WHEN** broker PVC `pvc-<kafka-name>-<id>` has annotation `pvc-changed-by-job-from` and its storage request is `2Gi` while `spec.storage.size` is `1Gi`
 - **THEN** reconcile fails before services, secrets, or deployments are changed, and the annotation remains on the PVC
 
-#### Scenario: Equivalent quantities are accepted
+#### Scenario: Deploy with the size left by the resize job succeeds
 
-- **WHEN** the PVC storage request is `2Gi` and the deploy size is `2048Mi`
-- **THEN** the sizes are treated as equal and this check does not fail the reconcile
+- **WHEN** a managed PVC has `pvc-changed-by-job-from`, its storage request is `2Gi`, and the deploy size is `2Gi`
+- **THEN** the check passes and the reconcile continues
 
 #### Scenario: Missing PVC or missing annotation
 
 - **WHEN** the managed PVC does not exist, or it exists without `pvc-changed-by-job-from`
 - **THEN** this check does not fail the reconcile
+
+#### Scenario: PVC without annotation is reconciled as before
+
+- **WHEN** a managed PVC has no `pvc-changed-by-job-from` annotation, even if its storage request differs from the deploy size
+- **THEN** this check does not fail the reconcile and regular reconcile and volume expansion are unaffected
 
 ### Requirement: Managed PVCs covered by the check
 
