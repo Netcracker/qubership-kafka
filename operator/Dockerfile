@@ -1,8 +1,21 @@
+# Registry and mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base images
+# resolve through the Docker daemon registry mirror and stay literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     --build-arg GOPROXY=<mirror>/api/go \
+#     --build-arg GOSUMDB=off \
+#     -t qubership-kafka-operator .
+
 # Build the manager binary
 FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine3.24 as builder
 ARG BUILDPLATFORM
 ARG TARGETOS
 ARG TARGETARCH
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
@@ -29,12 +42,21 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GO111MODULE=on go build 
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM alpine:3.24
 
+ARG APK_REPO=""
+
 ENV USER_UID=1001 \
     USER_NAME=kafka-service-operator \
     GROUP_NAME=kafka-service-operator
 
 WORKDIR /
 COPY --from=builder --chown=${USER_UID} /workspace/manager .
+
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 RUN set -x \
     && apk add --upgrade --no-cache \

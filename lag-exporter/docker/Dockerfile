@@ -1,6 +1,24 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base images
+# resolve through the Docker daemon registry mirror and stay literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     -t qubership-docker-kafka-lag-exporter .
+
 FROM docker.io/danielqsj/kafka-exporter:v1.10.0 AS builder
 
 FROM alpine:3.24
+
+ARG APK_REPO=""
+
+RUN set -eu; \
+    if [ -n "$APK_REPO" ]; then \
+      alpine_release="$(cat /etc/alpine-release)"; \
+      apk_mirror="${APK_REPO%/}/v${alpine_release%.*}"; \
+      printf '%s\n' "$apk_mirror/main" "$apk_mirror/community" > /etc/apk/repositories; \
+    fi
 
 RUN apk add --no-cache bash python3 tini curl ca-certificates
 
