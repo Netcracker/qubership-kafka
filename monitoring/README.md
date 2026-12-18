@@ -11,7 +11,8 @@ Dynamic means that cluster support scale up/down operations.
 
 1. Sh script get all broker from `<kafka-root>/brokers/ids`.
 2. After from each broker script get response
-3. Convert response to influx command line
+3. Print metrics in line protocol, the Telegraf input format `data_format = "influx"`. InfluxDB is not required:
+   Telegraf exposes the metrics for Prometheus through the `outputs.prometheus_client` plugin.
 
 ## Telegraf configuration file
 
@@ -40,6 +41,9 @@ For including this sh input plugin, you need add next configuration in telegraf.
 If you use OpenShift, prefix name parameter is set in `setEnv.sh` for OpenShift deployer script.
 
 ## Grafana
+
+The Kafka dashboard uses the Prometheus datasource. It is located in
+`operator/charts/helm/kafka-service/monitoring/kafka-dashboard.json`.
 
 ### Dashboard exporting
 
