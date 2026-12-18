@@ -183,7 +183,7 @@ spec:
     {{- .Values.kafka.customLabels | toYaml | nindent 6 -}}
 {{- end }}
   defaultLabels:
-    {{- include "kafka.defaultLabels" . | nindent 4 }}
+    {{- omit (include "kafka.defaultLabels" . | fromYaml) "app.kubernetes.io/managed-by" | toYaml | nindent 4 }}
     app.kubernetes.io/managed-by: operator
     app.kubernetes.io/managed-by-operator: {{ template "kafka.name" . }}-operator
     app.kubernetes.io/technology: java-others
