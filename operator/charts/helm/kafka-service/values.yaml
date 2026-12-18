@@ -194,6 +194,7 @@ kafka:
   tls:
     enabled: true
     secretName: ""
+    enableTwoWaySsl: false
   autoRestartOnSecretChange: true
 
 monitoring:
@@ -836,3 +837,8 @@ PART_OF: "kafka-services"
 DELIMITER: "-"
 # Artifact descriptor version which is installed.
 ARTIFACT_DESCRIPTOR_VERSION: ""  # TO_BE_REPLACED
+
+# Publish a KafkaInstance for the installed or external Kafka to the MaaS operator.
+maasOperator:
+  enabled: true
+  namespace: ""
