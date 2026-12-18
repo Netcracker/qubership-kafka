@@ -1727,7 +1727,10 @@ Not applicable
 
 ### Description
 
-After the PVC resize job changes a Kafka PVC, the Kafka operator checks the PVC before any other reconcile work. If the PVC carries the `pvc-changed-by-job-from` annotation and its storage request differs from the deploy size, the reconcile fails with a failed status. The error is terminal: the operator does not retry the reconcile until the Kafka custom resource changes.
+After the PVC resize job changes a Kafka PVC, the Kafka operator checks the PVC before any other reconcile work. If the PVC
+carries the `pvc-changed-by-job-from` annotation and its storage request differs from the deploy size, the reconcile fails
+with a failed status. The error is terminal: the operator does not retry the reconcile until the Kafka custom resource
+changes.
 
 This happens when the resize job has already changed the PVC size but the deploy parameter still has the old size.
 
@@ -1771,7 +1774,9 @@ Do not edit the `pvc-changed-by-job-from` annotation manually to bypass the chec
 
 ### Description
 
-During `helm upgrade` of the `kafka-service` chart, the chart reads the Backup Daemon PVC `data-<name>-backup-daemon` from the cluster. If the PVC has the `pvc-changed-by-job-from` annotation and its storage request differs from `backupDaemon.storage`, Helm aborts the release before applying it.
+During `helm upgrade` of the `kafka-service` chart, the chart reads the Backup Daemon PVC
+`data-<name>-backup-daemon` from the cluster. If the PVC has the `pvc-changed-by-job-from` annotation and its storage
+request differs from `backupDaemon.storage`, Helm aborts the release before applying it.
 
 ### Alerts
 
@@ -1794,7 +1799,9 @@ Error: execution error at (...): PVC data-kafka-backup-daemon size after resize 
 2. Set `backupDaemon.storage` to the same size in Gi (for example, `2Gi`).
 3. Run `helm upgrade` again. After the upgrade, the Backup Daemon reconciler removes the annotation from the PVC.
 
-**Note**: the chart reads the PVC with Helm `lookup`, which is available only during a real `helm install` / `helm upgrade` against a cluster. `helm template` and offline GitOps rendering do not see the PVC, so this check is skipped there; make sure `backupDaemon.storage` matches the PVC size before such a deployment.
+**Note**: the chart reads the PVC with Helm `lookup`, which is available only during a real `helm install` /
+`helm upgrade` against a cluster. `helm template` and offline GitOps rendering do not see the PVC, so this check is
+skipped there; make sure `backupDaemon.storage` matches the PVC size before such a deployment.
 
 ### Recommendations
 
