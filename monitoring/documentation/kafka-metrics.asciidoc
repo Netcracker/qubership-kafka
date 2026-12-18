@@ -1,19 +1,19 @@
 == Kafka Monitoring
 Kafka monitoring consists of the following:
 
-- InfluxDB to store all metrics.
-- Telegraf to collect metrics.
+- Telegraf to collect metrics and expose them for Prometheus.
+- Prometheus to store all metrics.
 - Grafana to represent them in an easy-to-assess way.
 
 == Monitoring Kafka Metrics
 To monitor kafka metrics, do the following:
 
-- Set up InfluxDB database.
-- Set up Telegraf agent with InfluxDB output plugin and kafka exec input plugin. 
-- Set up Grafana and configure datasource (Influxdb).
+- Set up Telegraf agent with Prometheus client output plugin and kafka exec input plugin.
+- Set up Prometheus to scrape the Telegraf Prometheus client endpoint.
+- Set up Grafana and configure datasource (Prometheus).
 - Import json template for Grafana Dashboard.
 
-For more information on Telegraf, Grafana and Influxdb, refer to https://github.com/influxdata/telegraf[Telegraf], https://github.com/grafana/grafana[Grafana] and https://github.com/influxdata/influxdb[Influxdb] documentation.
+For more information on Telegraf, Prometheus and Grafana, refer to https://github.com/influxdata/telegraf[Telegraf], https://github.com/prometheus/prometheus[Prometheus] and https://github.com/grafana/grafana[Grafana] documentation.
 
 
 == Metrics to Monitor
