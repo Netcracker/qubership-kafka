@@ -11,7 +11,8 @@ Dynamic means that cluster support scale up/down operations.
 
 1. Sh script get all broker from `<kafka-root>/brokers/ids`.
 2. After from each broker script get response
-3. Convert response to influx command line
+3. Print metrics in line protocol, the Telegraf input format `data_format = "influx"`. InfluxDB is not required:
+   Telegraf exposes the metrics for Prometheus through the `outputs.prometheus_client` plugin.
 
 ## Telegraf configuration file
 
@@ -40,6 +41,9 @@ For including this sh input plugin, you need add next configuration in telegraf.
 If you use OpenShift, prefix name parameter is set in `setEnv.sh` for OpenShift deployer script.
 
 ## Grafana
+
+The Kafka dashboard uses the Prometheus datasource. It is located in
+`operator/charts/helm/kafka-service/monitoring/kafka-dashboard.json`.
 
 ### Dashboard exporting
 
@@ -71,33 +75,3 @@ curl -XPOST \
    
    * `username:password` grafana user login and password
    * `http://localhost:3000` grafana URL
-
-## Zabbix
-
-Zabbix template for monitoring kafka cluster state consists of items and triggers for monitoring CPU, memory, disk usage and state of the cluster.
-
-### Importing Template
-
-Template can be imported in Zabbix UI from templates page (Configuration -> Templates) by using Import button.
-
-Following macroses are used in template items and triggers and should be specified either on template or on hosts that this template is going to be used with:
-
-* {$KAFKA_PROJECT_NAME} - name of openshift project where kafka is deployed
-* {$KAFKA_PV_NAMES} - names of persistent volumes (as regular expression) that are used in kafka pods
-* {$DR_SIDE} - name of side (`left`, `right`) if Kafka is deployed in DR mode. Should be empty if Kafka is not deployed in DR mode.
-
-### Template Items and Triggers
-
-Triggers for tracking following problems are included in template:
-
-* *Cluster degradation*: Related item - *Kafka Offline Partition Count*. If offline partition count is not 0 then trigger will report problem with High severity.
-* *Service is down*: Related item - *Kafka Cluster Size*. If cluster size is 0 then trigger will report problem with Disaster severity.
-* *CPU usage threshold reached*: Related items - *Kafka CPU limit* and *Kafka CPU usage*. If CPU usage is more than 95% of the limit then trigger will report problem with High Severity.
-* *Memory threshold reached*: Related item - *Kafka Memory Usage*. If memory usage is more than 95% of the limit then trigger will report problem with High Severity.
-* *Disk space threshold reached*: Related item - *Kafka Disk Usage*. If disk usage is more than 90% of the limit then trigger will report problem with Average Severity or Disaster Severity if usage is more than 98%.
-
-### DR Mode
-
-If you have Kafka which is deployed in DR mode you need to create two hosts: 
-for left and for right side and to specify the side as value (`left`, `right`) for the macros `{$DR_SIDE}`.
-If you have Kafka without DR just leave this macros empty.

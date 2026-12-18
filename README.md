@@ -19,10 +19,19 @@ The following topics are covered in this chapter:
 
 ## Repository structure
 
-* `./charts` - directory with HELM charts for Kafka and Kafka-related components.
+* `./backup-daemon` - directory with the backup daemon used to back up and restore Kafka data.
+* `./crd-init` - directory with the image and script that install Custom Resource Definitions.
 * `./demo` - directory with `docker-compose` setup to run Kafka and related services locally.
+* `./docker-akhq` - directory with the AKHQ (Kafka web UI) Docker image.
+* `./docker-cruise-control` - directory with the Cruise Control Docker image.
+* `./docker-kafka` - directory with the Kafka 3.x and 4.x Docker images.
+* `./docker-transfer` - directory with Dockerfiles of the images used to ship Helm charts and documentation.
 * `./docs` - directory containing project documentation.
 * `./integration-tests` - directory with Robot Framework integration test cases.
+* `./lag-exporter` - directory with the Kafka consumer lag exporter image.
+* `./mirror-maker` - directory with the MirrorMaker image and its extension for cross-cluster replication.
+* `./mirror-maker-monitoring` - directory with the MirrorMaker monitoring image and metric collection scripts.
+* `./monitoring` - directory with the Kafka monitoring image and metric collection scripts.
 * `./operator` - directory with operator source code used for running Kafka and related services.
 
 ## How to start
@@ -34,19 +43,19 @@ The following topics are covered in this chapter:
 1. Build operator and integration tests, if you need non-master versions.
 2. Prepare kubeconfig on you host machine to work with target cluster.
 3. Prepare `sample.yaml` file with deployment parameters, which should contains custom docker images if it is needed.
-4. Store `sample.yaml` file in `/charts/helm/kafka` or `/charts/helm/kafka-service` directory.
-5. Go to `/charts/helm/kafka` or `/charts/helm/kafka-service` directory.
+4. Store `sample.yaml` file in `operator/charts/helm/kafka` or `operator/charts/helm/kafka-service` directory.
+5. Go to `operator/charts/helm/kafka` or `operator/charts/helm/kafka-service` directory.
 6. Run the following command if you deploy Kafka only:
 
      ```sh
-     # Run in /charts/helm/kafka directory
+     # Run in operator/charts/helm/kafka directory
      helm install kafka ./ -f sample.yaml -n <TARGET_NAMESPACE>
      ```
 
 7. Run the following command if you deploy Kafka's supplementary services only:
 
      ```sh
-     # Run in /charts/helm/kafka-service directory
+     # Run in operator/charts/helm/kafka-service directory
      helm install kafka-service ./ -f sample.yaml -n <TARGET_NAMESPACE>
      ```
 
