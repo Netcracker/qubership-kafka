@@ -65,8 +65,10 @@ here; they are in each change's `proposal.md`.
 - **What:** The test is in the upgrade suite, but its steps are those of a clean install with pre-created roles and
   CRDs. It is tagged with the `lifecycle/installation` spec for now.
 
-### 8. TC-0032 checks a dashboard that does not exist
+### 8. TC-0032 checks a dashboard the chart does not ship
 
 - **Where:** `integration-tests/robot/tests/monitoring/dashboards_tests.robot`.
-- **What:** The test expects a backup daemon dashboard, but the chart does not ship one. The test is left untagged.
-- **Fix:** Add the dashboard, or remove the test.
+- **What:** The test expects a Backup Daemon dashboard. The `kafka-service` chart ships only a "Backup Daemon
+  Dashboard" link from the Kafka Monitoring dashboard (`operator/charts/helm/kafka-service/monitoring/kafka-dashboard.json`);
+  the linked dashboard is delivered with monitoring, not with this chart.
+- **Fix:** Done. Specced as `monitoring/dashboards/backup-daemon-dashboard-link` and tagged the test to it.

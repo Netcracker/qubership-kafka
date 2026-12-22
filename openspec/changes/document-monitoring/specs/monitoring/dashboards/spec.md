@@ -53,3 +53,14 @@ group lag metrics of `monitoring/metrics`.
 - **WHEN** the lag exporter is enabled and a consumer group lags behind on a topic
 - **THEN** the dashboard shows that group's offset lag and estimated lag seconds, and every panel renders without a
   datasource or query error
+
+### Requirement: Backup Daemon dashboard link
+
+The Kafka Monitoring dashboard SHALL include a dashboard link named "Backup Daemon Dashboard", scoped to the
+selected namespace. The Backup Daemon dashboard itself is delivered with monitoring, not with the `kafka-service`
+chart's bundled dashboards; the chart only ships the link.
+
+#### Scenario: Link points to the Backup Daemon dashboard
+
+- **WHEN** the Kafka Monitoring dashboard is rendered
+- **THEN** it shows a "Backup Daemon Dashboard" link scoped to the current namespace

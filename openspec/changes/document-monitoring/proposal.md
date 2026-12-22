@@ -17,18 +17,15 @@ CRD or chart parameter.
 
 ### Differences between docs and code found while back-filling
 
-1. `docs/public/alerts.md` describes `KafkaCPULoadAlert`; the chart has no such rule.
-2. `docs/public/alerts.md` names the Mirror Maker alerts `KafkaMirrorMakerIsDegradedAlarm` and
+1. `docs/public/alerts.md` names the Mirror Maker alerts `KafkaMirrorMakerIsDegradedAlarm` and
    `KafkaMirrorMakerIsDownAlarm`; the rules are `Kafka_Mirror_Maker_Is_Degraded_Alarm` and
    `Kafka_Mirror_Maker_Is_Down_Alarm`. The spec uses the rule names.
-3. `docs/public/alerts.md` says `KafkaLagAlert` requires the lag exporter, but the chart renders it whether or not
+2. `docs/public/alerts.md` says `KafkaLagAlert` requires the lag exporter, but the chart renders it whether or not
    the exporter is enabled; without the exporter its metric is absent and it never fires. Only the seconds alert is
    tied to `monitoring.lagExporter.enabled`.
-4. `docs/public/alerts.md` refers to `KafkaBrokerLeaderSkewAlert` with parameter `thresholds.brokerSkewAlert`; the
+3. `docs/public/alerts.md` refers to `KafkaBrokerLeaderSkewAlert` with parameter `thresholds.brokerSkewAlert`; the
    rule uses `monitoring.thresholds.brokerLeaderSkewAlert`.
-5. Manual test `KAFKA-TC-0032` checks a backup daemon dashboard in Grafana, but the chart ships no backup daemon
-   dashboard. The test is left without a spec tag until its source dashboard is identified.
-6. The alert rules are installed only with `global.installDashboard: true`, a dashboard parameter. The docs do not
+4. The alert rules are installed only with `global.installDashboard: true`, a dashboard parameter. The docs do not
    say that rules depend on it.
 
 ## Capabilities

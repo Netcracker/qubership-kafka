@@ -17,6 +17,7 @@ Check Kafka Backup-Daemon Health In Grafana
     ...  Expected:
     ...  TODO: missing in CPCAP-13072
     [Tags]  id:KAFKA-TC-0032  manual  kafka  monitoring  jira:CPCAP-13072
+    ...  spec:monitoring/dashboards/backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard
     Skip  Manual test, steps in documentation
 
 Kafka Monitoring In Grafana

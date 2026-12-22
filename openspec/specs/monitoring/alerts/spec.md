@@ -174,9 +174,9 @@ These describe current behaviour that is considered wrong or incomplete. They ar
 
 - The alert rules are rendered only when `global.installDashboard` is `true`, a Grafana dashboard parameter. An
   installation that uses Prometheus without Grafana therefore gets no alerts, and the documentation does not say so.
-- `docs/public/alerts.md` documents a `KafkaCPULoadAlert` that the chart does not ship, names the Mirror Maker
-  alerts `KafkaMirrorMakerIsDegradedAlarm` and `KafkaMirrorMakerIsDownAlarm` instead of the rendered rule names,
-  and gives `KafkaBrokerLeaderSkewAlert` the parameter `thresholds.brokerSkewAlert`.
+- `docs/public/alerts.md` names the Mirror Maker alerts `KafkaMirrorMakerIsDegradedAlarm` and
+  `KafkaMirrorMakerIsDownAlarm` instead of the rendered rule names, and gives `KafkaBrokerLeaderSkewAlert` the
+  parameter `thresholds.brokerSkewAlert`.
 - `KafkaLagAlert` is rendered even when the lag exporter is disabled. Its metric does not exist then, so the rule
   is permanently inactive and gives no warning that lag is unmonitored. `docs/public/alerts.md` instead states
   that the alert requires the lag exporter.
