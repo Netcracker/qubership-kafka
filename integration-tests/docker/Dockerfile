@@ -1,12 +1,37 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base image
+# resolves through the Docker daemon registry mirror and stays literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
+#     -t qubership-kafka-integration-tests .
 FROM ghcr.io/netcracker/qubership-docker-integration-tests:0.6.5@sha256:7f4070248d6b76d647dbf07b99a23d17c53786526ca85182d5627c2a0aa50d3e
+
+ARG APK_REPO=""
+ARG ALPINE_VER="3.24"
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV ROBOT_OUTPUT=${ROBOT_HOME}/output \
     DISTR_DIR=/tmp/deps \
     SERVICE_CHECKER_SCRIPT=${ROBOT_HOME}/kafka_pods_checker.py \
     SERVICE_CHECKER_SCRIPT_TIMEOUT=600
 
-RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/main" > /etc/apk/repositories && \
-    echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ] || [ -n "$ALPINE_VER" ]; then \
+      apk_branch="v$(echo "${ALPINE_VER:-$(cat /etc/alpine-release)}" | sed 's/^v//' | cut -d. -f1,2)"; \
+      apk_root="${APK_REPO%/}"; \
+      if [ -n "$apk_root" ]; then \
+        printf '%s\n' "$apk_root/$apk_branch/main" "$apk_root/$apk_branch/community" > /etc/apk/repositories; \
+      else \
+        sed -Ei "s#/v[0-9][0-9.]*/(main|community)#/$apk_branch/\1#" /etc/apk/repositories; \
+        grep -q "/$apk_branch/main" /etc/apk/repositories || { \
+          echo "cannot point /etc/apk/repositories at $apk_branch, set APK_REPO" >&2; \
+          exit 1; \
+        }; \
+      fi; \
+    fi
 
 RUN mkdir -p ${ROBOT_HOME} \
     && mkdir -p ${ROBOT_OUTPUT}
