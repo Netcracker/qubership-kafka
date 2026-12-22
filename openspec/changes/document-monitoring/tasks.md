@@ -8,14 +8,17 @@
 
 - [x] 2.1 `monitoring/metrics.robot` → capability `monitoring/metrics`: `KAFKA-TC-0007` `broker-jmx-metrics/broker-jmx-metrics-reach-prometheus`; `KAFKA-TC-0008` `monitoring-agent/topic-with-unclean-leader-election-is-reported`.
 - [x] 2.2 `monitoring/alerts.robot` → capability `monitoring/alerts`: `KAFKA-TC-0005` `cluster-availability-alerts/one-broker-down-raises-the-degraded-alert`; `KAFKA-TC-0006` `cluster-availability-alerts/all-brokers-down-raise-the-down-alert`.
-- [x] 2.3 `monitoring/dashboards_tests.robot` → capability `monitoring/dashboards`: `KAFKA-TC-0061` `kafka-monitoring-dashboard/dashboard-shows-broker-failures`. `KAFKA-TC-0032` stays untagged (see proposal, difference 5).
+- [x] 2.3 `monitoring/dashboards_tests.robot` → capability `monitoring/dashboards`: `KAFKA-TC-0061` `kafka-monitoring-dashboard/dashboard-shows-broker-failures`; `KAFKA-TC-0032` `backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard` (see proposal, difference 5).
 
 ## 3. Resolve differences
 
 - [ ] 3.1 Remove `KafkaCPULoadAlert` from `docs/public/alerts.md`, or add the rule to the chart if it is wanted.
 - [ ] 3.2 Use the rule names `Kafka_Mirror_Maker_Is_Degraded_Alarm` and `Kafka_Mirror_Maker_Is_Down_Alarm` in `docs/public/alerts.md`.
 - [ ] 3.3 Fix the threshold parameter of `KafkaBrokerLeaderSkewAlert` and the lag exporter note of `KafkaLagAlert` in `docs/public/alerts.md`; state that alert rules need `global.installDashboard`.
-- [ ] 3.4 Find the backup daemon dashboard that `KAFKA-TC-0032` checks; either spec it in `monitoring/dashboards` and tag the test, or retire the test. TODO check dashcboard from monitoring
+- [x] 3.4 The backup daemon dashboard that `KAFKA-TC-0032` checks is not shipped by the `kafka-service` chart: the
+  chart's Kafka Monitoring dashboard only carries a "Backup Daemon Dashboard" link to it. Specced as
+  `dashboards/backup-daemon-dashboard-link`; tag the test with that scenario (the linked dashboard's own content is
+  delivered with monitoring and out of scope here).
 
 ## 4. Cover scenarios without tests
 
