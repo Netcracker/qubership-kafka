@@ -1,4 +1,20 @@
+# Package mirror overrides for internal builds. The defaults are the public
+# upstreams, so `docker build .` without arguments is unchanged. The base image
+# resolves through the Docker daemon registry mirror and stays literal here.
+#
+# Internal build example:
+#   docker build \
+#     --build-arg APK_REPO=<mirror>/alpine \
+#     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
+#     -t qubership-kafka-mirror-maker-monitoring .
 FROM telegraf:1.40.2-alpine
+
+ARG APK_REPO=""
+# The telegraf base image ships outdated Alpine. ALPINE_VER selects the Alpine branch
+# the apk repositories below point at, and `apk upgrade` moves the packages to it.
+# An empty value keeps the base image's release.
+ARG ALPINE_VER="3.24"
+ARG PIP_INDEX_URL=https://pypi.org/simple
 
 ENV KMM_MONITORING_HOME=/opt/kafka-mirror-maker-monitoring \
     MONITORING_LOGS=/tmp/monitoring/logs
@@ -8,9 +24,19 @@ RUN mkdir -p ${KMM_MONITORING_HOME}
 COPY docker/config/requirements.txt ${KMM_MONITORING_HOME}/requirements.txt
 COPY exec-scripts/ ${KMM_MONITORING_HOME}/exec-scripts/
 
-# Set the Alpine version to 3.24
-RUN echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/main" > /etc/apk/repositories && \
-    echo "https://dl-cdn.alpinelinux.org/alpine/v3.24/community" >> /etc/apk/repositories
+RUN set -eu; \
+    if [ -n "$APK_REPO" ] || [ -n "$ALPINE_VER" ]; then \
+      apk_branch="v$(echo "${ALPINE_VER:-$(cat /etc/alpine-release)}" | sed 's/^v//' | cut -d. -f1,2)"; \
+      apk_root="${APK_REPO%/}"; \
+      if [ -z "$apk_root" ]; then \
+        apk_root="$(sed -En '1{s#/v[0-9][0-9.]*/(main|community)/?$##;p;}' /etc/apk/repositories)"; \
+      fi; \
+      if [ -z "$apk_root" ]; then \
+        echo "cannot read the apk repository root from /etc/apk/repositories, set APK_REPO" >&2; \
+        exit 1; \
+      fi; \
+      printf '%s\n' "$apk_root/$apk_branch/main" "$apk_root/$apk_branch/community" > /etc/apk/repositories; \
+    fi
 
 # Install misc. tools
 RUN set -x \
@@ -23,7 +49,9 @@ RUN set -x \
 # Upgrade all tools to avoid vulnerabilities
 RUN set -x && apk upgrade --no-cache --available
 
-RUN rm /usr/lib/python3.14/EXTERNALLY-MANAGED
+# The marker path follows the Python version the base image ships, so -f keeps
+# this step valid when no marker is present.
+RUN rm -f /usr/lib/python3*/EXTERNALLY-MANAGED
 
 RUN set -x \
     && python3 -m ensurepip \
