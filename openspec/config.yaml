@@ -17,6 +17,8 @@ context: |
   - storage: Persistent volumes of Kafka and the backup daemon, including PVC resize
   - lifecycle: Installation, upgrade, migrations (KRaft, API group), released images
   - ui: AKHQ access and features
+  - ci: Validation and build of the repository itself - Helm chart linting and rendering, image build and
+      publish workflows, local CI execution
 
   Naming:
   - Name a capability after a lasting behaviour in 1-3 words (tls, backup-restore), not after a

@@ -1,4 +1,4 @@
-# Specification: helm-chart-validation
+# Specification: chart-validation
 
 ## Overview
 
