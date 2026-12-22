@@ -18,7 +18,7 @@ ARG APK_REPO=""
 # An empty value keeps the base image's release.
 ARG ALPINE_VER="3.24"
 
-FROM golang:1.27.2-alpine3.24 as builder
+FROM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa as builder
 
 ARG APK_REPO
 ARG ALPINE_VER

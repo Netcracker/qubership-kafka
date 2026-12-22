@@ -1,0 +1,109 @@
+global:
+  name: kafka
+  installDashboard: true
+  monitoringType: prometheus
+  podReadinessTimeout: 300
+  skipNamespaceValidation: true
+  waitForPodsReady: true
+  secrets:
+    kafka:
+      adminUsername: admin
+      adminPassword: admin
+      clientUsername: client
+      clientPassword: client
+      disableSecurity: false
+      zookeeperClientUsername: client
+      zookeeperClientPassword: client
+    akhq:
+      defaultUsername: akhq
+      defaultPassword: akhq
+kafka:
+  install: true
+  replicas: 3
+  heapSize: 1024
+  healthCheckTimeout: 30
+  rollbackTimeout: 3600
+  terminationGracePeriod: 180
+  registeredServiceName: kafka.kafka
+  consulAclEnabled: false
+  consulDiscovery: false
+  enableAuditLogs: false
+  getRacksFromNodeLabels: false
+  nodeLabelNameForRack: zone
+  disruptionBudget:
+    enabled: false
+  racks:
+    - rack-1
+    - rack-2
+    - rack-3
+  oauth:
+    clockSkew: 10
+    jwkSourceType: jwks
+    jwksConnectionTimeout: 1000
+    jwksReadTimeout: 1000
+    jwksSizeLimit: 51200
+  resources:
+    limits:
+      cpu: "1000m"
+      memory: 2Gi
+    requests:
+      cpu: 150m
+      memory: 2Gi
+  storage:
+    size: 1Gi
+    className:
+      - default
+  zookeeperConnect: zookeeper.zookeeper-service:2181
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: component
+                operator: In
+                values:
+                  - kafka
+          topologyKey: kubernetes.io/hostname
+  securityContext:
+    runAsUser: 1000
+    fsGroup: 1000
+operator:
+  replicas: 1
+  kmmConfiguratorEnabled: false
+monitoring:
+  install: true
+  kafkaTotalBrokerCount: 3
+  lagExporter:
+    enabled: true
+  monitoringCoreosGroup: false
+  resources:
+    limits:
+      cpu: 200m
+      memory: 500Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  securityContext:
+    runAsUser: 1000
+akhq:
+  install: true
+  enableAccessLog: false
+  kafkaPollTimeout: 10000
+  ingress:
+    host: akhq.example.com
+  resources:
+    limits:
+      cpu: 300m
+      memory: 500Mi
+    requests:
+      cpu: 50m
+      memory: 400Mi
+backupDaemon:
+  install: false
+vaultSecretManagement:
+  enabled: false
+integrationTests:
+  install: false
+DEPLOY_W_HELM: true
+ESCAPE_SEQUENCE: true
+

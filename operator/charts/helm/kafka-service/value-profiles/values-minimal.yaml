@@ -1,0 +1,16 @@
+global:
+  secrets:
+    kafka:
+      adminUsername: admin
+      adminPassword: admin
+      clientUsername: client
+      clientPassword: client
+
+monitoring:
+  install: false
+
+akhq:
+  install: false
+
+groupMigration:
+  enabled: false
