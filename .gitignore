@@ -33,3 +33,6 @@ target/
 
 # APM dependencies
 apm_modules/
+
+# act secrets
+.secrets

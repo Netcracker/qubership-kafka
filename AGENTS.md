@@ -56,6 +56,8 @@ Monorepo. `go.mod` files live under `operator/` and `monitoring/`. The
   `AkhqJob`, `KmmJob`, `KafkaUserJob`). Each job is started once per
   configured API group (`API_GROUP` plus optional `SECONDARY_API_GROUP`).
 - `operator/cfg/cfg.go` — All operator flags and env vars.
+- `/Makefile` — Repository-level verification (`make verify`), runs the build
+  workflow locally with [act](https://github.com/nektos/act).
 
 ## Compatibility Rules
 
@@ -92,6 +94,14 @@ cd operator/dev-kit
 make generate        # Regenerate DeepCopy code from operator/api/
 make manifests       # Regenerate CRDs in config/crd/bases
 ```
+
+## Local Verification
+
+- Run `make verify` from the repository root before submitting any change.
+  Docker must be running.
+- Put secrets such as `GITHUB_TOKEN` in `.secrets`. Never commit it.
+- Do not confuse the root `Makefile` with `operator/Makefile`, which handles
+  operator codegen and unit tests.
 
 ## Integration Tests
 
