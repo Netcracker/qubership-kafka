@@ -61,9 +61,9 @@ workflow, which also runs the Helm pre-check.
 
 ### New Capabilities
 
-- `helm-chart-validation`: lint, multi-profile rendering and manifest schema validation of both Helm charts,
+- `ci/chart-validation`: lint, multi-profile rendering and manifest schema validation of both Helm charts,
   plus the guarantee that rendered labels and pod `securityContext` blocks contain no duplicate keys.
-- `ci-image-build`: image build and publish workflow based on the shared reusable workflow, gated on a shared
+- `ci/ci-image-build`: image build and publish workflow based on the shared reusable workflow, gated on a shared
   `prechecks` job, with local execution through `act` and concurrency control that cancels a stale PR or
   feature-branch build.
 
