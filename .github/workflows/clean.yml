@@ -4,8 +4,14 @@ on: delete
 env:
   TAG_NAME: ${{ github.event.ref }}
 
+permissions:
+  contents: read
+
 jobs:
   delete:
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
