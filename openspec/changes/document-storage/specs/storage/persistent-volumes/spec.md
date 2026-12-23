@@ -4,8 +4,7 @@
 
 A broker's log directory is the only copy of the partitions it leads, so it has to survive pod restarts, and it
 has to be able to grow when retention or throughput increases without recreating the cluster. Each Kafka broker
-therefore keeps its data on its own persistent volume claim, or on an `emptyDir` volume when no persistent storage
-is configured. The operator creates the claims from the `kafka.storage` parameters and grows them when the size is
+therefore keeps its data on its own persistent volume claim. The operator creates the claims from the `kafka.storage` parameters and grows them when the size is
 increased.
 
 The guard that stops a rollout while an external resize job has already changed a claim is specified separately in
@@ -31,26 +30,6 @@ per broker and its length SHALL equal the number of volumes.
 - **WHEN** Kafka with three brokers is installed with one class name and no volumes
 - **THEN** claims `pvc-<name>-1` to `pvc-<name>-3` are created with that class and the requested size, and each
   broker mounts its own claim
-
-#### Scenario: Claims bound to listed volumes
-
-- **WHEN** `kafka.storage.volumes` lists one pre-created volume per broker
-- **THEN** each broker's claim is bound to the volume at its position
-
-### Requirement: Ephemeral broker storage
-
-When no volumes are listed and no class name is set, or the class name is `emptyDir`, brokers SHALL store data on an
-`emptyDir` volume, and data SHALL be lost when a broker pod is recreated.
-
-#### Scenario: No storage settings gives emptyDir
-
-- **WHEN** Kafka is installed without volumes and without a class name
-- **THEN** no claim is created and each broker's data volume is an `emptyDir`
-
-#### Scenario: Class name emptyDir gives emptyDir
-
-- **WHEN** Kafka is installed with `kafka.storage.className: emptyDir`
-- **THEN** no claim is created and each broker's data volume is an `emptyDir`
 
 ### Requirement: Broker placement by node
 

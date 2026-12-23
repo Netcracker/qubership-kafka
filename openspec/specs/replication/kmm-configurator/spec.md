@@ -31,7 +31,9 @@ trigger processing; status updates SHALL NOT.
 map's `target.dc` property, or in `clusters` when `target.dc` is absent; without `targetDc`, the `target.dc` values
 SHALL be used. Each source SHALL be in `clusters`; without `sourceDc`, all clusters other than the targets SHALL be
 sources. When a datacenter is not allowed or no target can be resolved, the config map SHALL NOT change and the error
-SHALL be reported in `status.problemTopics`.
+SHALL be reported in `status.problemTopics`. Mirror Maker supports exactly two clusters (see
+`replication/mirror-maker`), so in practice `targetDc` and `sourceDc` each resolve to the one cluster that is not
+the other.
 
 #### Scenario: Targets default to the configured target datacenters
 
