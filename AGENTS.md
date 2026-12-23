@@ -113,7 +113,7 @@ directory provides a Docker Compose stack for local testing.
 ```sh
 cd demo
 docker-compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-docker-compose exec integration-tests robot -i kafka_crudORkafka_consumer_producerORbackup ./tests
+docker-compose exec integration-tests robot -i kafka_crud -i kafka_consumer_producer -i domain:backup ./tests
 docker-compose down
 ```
 

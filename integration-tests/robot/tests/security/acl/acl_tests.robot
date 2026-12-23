@@ -56,7 +56,7 @@ Check ACL
 
 *** Test Cases ***
 Test Producing And Consuming Data With Allow Type Of ACL
-    [Tags]  id:KAFKA-TC-0001  security  kafka  acl  acl_all_allow  jira:CPCAP-13057
+    [Tags]  id:KAFKA-TC-0001  domain:security  kafka  acl  acl_all_allow  jira:CPCAP-13057
     ...  spec:security/authorization/allow-and-deny-acls/allow-all-grants-produce-and-consume
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
@@ -74,7 +74,7 @@ Test Producing And Consuming Data With Allow Type Of ACL
     Close Kafka Consumer  ${oauth_consumer}
 
 Test Producing And Consuming Data With Deny Type Of ACL
-    [Tags]  id:KAFKA-TC-0002  security  kafka  acl  acl_read_deny  jira:CPCAP-13058
+    [Tags]  id:KAFKA-TC-0002  domain:security  kafka  acl  acl_read_deny  jira:CPCAP-13058
     ...  spec:security/authorization/allow-and-deny-acls/deny-read-blocks-consuming-but-not-producing
     [Teardown]  Cleanup
     Create Topic  ${admin}  ${TOPIC_NAME}  ${kafka_brokers_count}  ${kafka_brokers_count}
@@ -95,7 +95,7 @@ Test Producing And Consuming Data With Deny Type Of ACL
     Close Kafka Consumer  ${oauth_consumer}
 
 Test Producing And Consuming Data With Deny Type Of ACL By IP
-    [Tags]  id:KAFKA-TC-0003  security  kafka  acl  acl_by_ip  jira:CPCAP-13058
+    [Tags]  id:KAFKA-TC-0003  domain:security  kafka  acl  acl_by_ip  jira:CPCAP-13058
     ...  spec:security/authorization/host-restricted-acls/deny-by-host-applies-only-to-that-host
     ...  spec:security/authorization/acl-authorization-enabled-by-default/super-user-ignores-acls
     [Teardown]  Cleanup

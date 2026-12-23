@@ -25,6 +25,6 @@ Check Replication Between Two Independent Kafka Clusters
     ...  - 6. topic2 exists in the target cluster with the same data, named `<source cluster>.topic2` with the
     ...    default `mirrorMaker.replicationPrefixEnabled`, or topic2 when the prefix is disabled
     ...  - 7. The topic from step 4 does not exist in the target cluster
-    [Tags]  id:KAFKA-TC-0062  manual  kafka  replication  mirror_maker
+    [Tags]  id:KAFKA-TC-0062  manual  kafka  domain:replication  mirror_maker
     ...  spec:replication/mirror-maker/replication-flows/region-receives-topics-from-other-clusters
     Skip  Manual test, steps in documentation

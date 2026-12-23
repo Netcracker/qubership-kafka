@@ -33,7 +33,7 @@ Metadata         Capability    topic-management
 *** Test Cases ***
 Topic Is Created With Requested Partitions
     [Documentation]    Creating a topic with 3 partitions results in a topic with 3 partitions.
-    [Tags]    id:KAFKA-TC-0001    topic_management    kafka    kafka_crud
+    [Tags]    id:KAFKA-TC-0001    domain:topic-management    kafka    kafka_crud
     ...
 ```
 
@@ -60,7 +60,7 @@ Topic Is Created With Requested Partitions
 | `id:KAFKA-TC-NNNN` | Exactly one | `id:KAFKA-TC-0042` |
 | `manual` | On manual test cases only | `manual` |
 | `pipeline` | On test cases covered by e2e deployment pipelines only; never together with `manual` | `pipeline` |
-| Domain tag | Exactly one per test case: the suite's domain from `Metadata Capability`, with `-` written as `_` | `availability`, `security`, `topic_management` |
+| `domain:<domain>` | Exactly one per test case: the suite's domain from `Metadata Capability`, written exactly as in `config.yaml` | `domain:availability`, `domain:security`, `domain:topic-management` |
 | Area and feature tags | As today | `kafka`, `kafka_crud`, `backup`, `full_backup` |
 | `spec:<domain>/<capability>/<requirement-slug>/<scenario-slug>` | Once the spec exists; one per scenario the test covers | `spec:configuration/native-config/precedence-of-environmentvariables-over-config/environmentvariables-wins-over-config-for-the-same-kafka-property` |
 | `deprecated` | On test cases kept only for history; see [Deprecated test cases](#deprecated-test-cases) | `deprecated` |
@@ -68,7 +68,7 @@ Topic Is Created With Requested Partitions
 
 Run selections such as smoke or full are defined as profiles over area tags, not as tags on tests.
 
-Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `spec:` and `jira:`, plus
+Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `domain:`, `spec:` and `jira:`, plus
 `test:retry(N)`, which the RetryFailed listener reads to rerun a flaky test.
 
 **Slug rule for `spec:` tags:**
@@ -93,7 +93,7 @@ It checks that:
 - every test has exactly one `id:KAFKA-TC-NNNN` tag, and no ID is used twice;
 - every test has exactly one domain tag, the one of its suite's `Metadata Capability`;
 - every suite's `Metadata Capability` is a domain or an existing spec;
-- tags are lowercase `snake_case`, `key:value` tags use only the keys above, and `jira:` tags look like
+- tags are lowercase `snake_case` (the domain after `domain:` is kebab-case), `key:value` tags use only the keys above, and `jira:` tags look like
   `jira:QA-913`;
 - no test is both `manual` and `pipeline`, and those tests have `Steps:` and `Expected:` in `[Documentation]`
   and `Skip` as their body;
@@ -142,7 +142,7 @@ Clean Install Of Latest Sprint Release
     ...    Expected:
     ...    - Job finished SUCCESS
     ...    - All pods are running and ready
-    [Tags]    id:KAFKA-TC-0208    pipeline    lifecycle    kafka    jira:QA-914
+    [Tags]    id:KAFKA-TC-0208    pipeline    domain:lifecycle    kafka    jira:QA-914
     Skip    Covered by e2e pipeline
 ```
 
@@ -158,7 +158,7 @@ Check Replication Between Active And Standby Side
     [Documentation]
     ...    DEPRECATED: kept for history. <what it covered> is not used and is not recommended.
     ...    <what covers the supported behaviour instead, by test ID>
-    [Tags]    id:KAFKA-TC-0034    manual    deprecated    kafka    availability
+    [Tags]    id:KAFKA-TC-0034    manual    deprecated    kafka    domain:availability
     Skip    Deprecated, kept for history: <reason>
 ```
 

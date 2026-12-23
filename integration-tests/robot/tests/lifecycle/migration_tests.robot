@@ -14,6 +14,6 @@ Migration Latest Sprint To KRaft Schema
     ...  3. Check topic created
     ...  Expected:
     ...  TODO: missing in CPCAP-13037
-    [Tags]  id:KAFKA-TC-0056  pipeline  lifecycle  kafka  jira:CPCAP-13037
+    [Tags]  id:KAFKA-TC-0056  pipeline  domain:lifecycle  kafka  jira:CPCAP-13037
     ...  spec:lifecycle/kraft-migration/automatic-migration/topics-survive-migration
     Skip  Covered by e2e pipeline

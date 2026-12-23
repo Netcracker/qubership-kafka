@@ -31,7 +31,7 @@ Check Replication Factor For Topic
 
 *** Test Cases ***
 Test Rebalance Topic
-    [Tags]  id:KAFKA-TC-0029  topic_management  kafka  rebalance
+    [Tags]  id:KAFKA-TC-0029  domain:topic-management  kafka  rebalance
     ...  spec:topic-management/partition-reassignment/replication-factor-repair/topic-replication-factor-is-raised-to-the-cluster-default
     ${replicas}=  Get Active Deployment Entities Count For Service  %{KAFKA_OS_PROJECT}  ${KAFKA_SERVICE_NAME}
     Pass Execution If  ${replicas} < 3  Kafka cluster has less than 3 brokers
