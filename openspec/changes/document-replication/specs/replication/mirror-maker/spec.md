@@ -2,24 +2,27 @@
 
 ## Purpose
 
-Applications deployed across datacenters need the same topics in each of them, and data produced in this system
-often has to be streamed out to a Kafka cluster that belongs to someone else. Kafka Mirror Maker 2 (KMM),
-installed by the `kafka-service` chart, copies topics and messages between Kafka clusters, whether both are
-managed here or one of them is external. The operator builds its configuration from the `mirrorMaker` parameters.
+Applications deployed across two datacenters need the same topics in each of them, and data produced in this
+system often has to be streamed out to a Kafka cluster that belongs to someone else. Kafka Mirror Maker 2 (KMM),
+installed by the `kafka-service` chart, copies topics and messages between exactly two Kafka clusters - this
+installation's local cluster and one other cluster - whether both are managed here or the other is external. KMM
+does not support replicating between more than two clusters. The operator builds its configuration from the
+`mirrorMaker` parameters.
 
 ## ADDED Requirements
 
 ### Requirement: Mirror Maker deployment
 
-With `mirrorMaker.install: true`, the operator SHALL write the KMM configuration to a config map and
-create one Deployment and Service named `<cluster>-<KafkaService name>-mirror-maker`. When `mirrorMaker.regionName` is
-set, it SHALL create the deployment only for the cluster with that name; otherwise it SHALL create one for each
-cluster in `mirrorMaker.clusters`. A change of the KMM configuration or of its secret SHALL roll out the deployments
-again.
+`mirrorMaker.clusters` SHALL list exactly two clusters: this installation's local cluster and the one other cluster
+it replicates with. With `mirrorMaker.install: true`, the operator SHALL write the KMM configuration to a config
+map and create one Deployment and Service named `<cluster>-<KafkaService name>-mirror-maker`. When
+`mirrorMaker.regionName` is set, it SHALL create the deployment only for the cluster with that name; otherwise it
+SHALL create one for each of the two clusters. A change of the KMM configuration or of its secret SHALL roll out
+the deployments again.
 
 #### Scenario: Region deployment runs only for its own cluster
 
-- **WHEN** KMM is installed with three clusters and `regionName` naming one of them
+- **WHEN** KMM is installed with both clusters and `regionName` naming one of them
 - **THEN** exactly one KMM deployment exists, for the named cluster
 
 #### Scenario: Changed configuration restarts Mirror Maker
@@ -29,25 +32,25 @@ again.
 
 ### Requirement: Cluster connections
 
-Each entry of `mirrorMaker.clusters` SHALL define a cluster by `name` and `bootstrapServers`. When `username` and
-`password` are set, KMM SHALL authenticate with SASL using `saslMechanism` (SCRAM or PLAIN). When `enableSsl` is
-`true`, KMM SHALL connect with TLS, trusting the certificates in `sslSecretName`.
+Each of the two entries of `mirrorMaker.clusters` SHALL define a cluster by `name` and `bootstrapServers`. When
+`username` and `password` are set, KMM SHALL authenticate with SASL using `saslMechanism` (SCRAM or PLAIN). When
+`enableSsl` is `true`, KMM SHALL connect with TLS, trusting the certificates in `sslSecretName`.
 
 #### Scenario: Mirror Maker connects to a TLS cluster with SCRAM
 
 - **WHEN** a cluster entry has credentials, `saslMechanism: SCRAM-SHA-512`, `enableSsl: true` and a CA secret
 - **THEN** KMM connects to that cluster and replicates its topics
 
-#### Scenario: Unreachable cluster does not stop the others
+#### Scenario: Unreachable cluster does not stop the local deployment
 
-- **WHEN** one cluster entry names a `bootstrapServers` that cannot be reached
-- **THEN** replication between the reachable clusters continues and the failure is visible in the KMM container log
+- **WHEN** the other cluster's `bootstrapServers` cannot be reached
+- **THEN** the local KMM deployment keeps running and the failure is visible in its container log
 
 ### Requirement: Replication flows
 
-The configuration SHALL list all clusters. When `regionName` is set, it SHALL set `target.dc` to the region and
-define a flow from every other cluster to the region; otherwise it SHALL define a flow for every ordered pair of
-clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` or
+The configuration SHALL list both clusters. When `regionName` is set, it SHALL set `target.dc` to the region and
+define a flow from the other cluster to the region; otherwise it SHALL define a flow in each direction between the
+two clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` or
 `global.disasterRecovery.mirrorMakerReplication.enabled` is `true`, a parameter kept for compatibility although
 Mirror Maker is no longer a supported disaster recovery option (see `availability/disaster-recovery`). When the KMM
 configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics to replicate.
@@ -55,7 +58,7 @@ configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics t
 #### Scenario: Region receives topics from other clusters
 
 - **WHEN** replication flows are enabled with `regionName` set and a topic matching `topicsToReplicate` is written in
-  another cluster
+  the other cluster
 - **THEN** the topic and its messages appear in the region's cluster
 
 #### Scenario: Flows are disabled by default
@@ -122,18 +125,18 @@ keep the source topic name.
 ### Requirement: Repeated replication
 
 When `mirrorMaker.repeatedReplication` is `false`, KMM SHALL NOT replicate topics whose names start with a
-cluster prefix (`<cluster>.`), internal topics and topics starting with `__`, so that a topic is not copied onwards
-from the cluster it was copied into. When it is `true`, these topics SHALL NOT be excluded.
+cluster prefix (`<cluster>.`), internal topics and topics starting with `__`, so that a topic replicated from the
+other cluster is not copied straight back to it. When it is `true`, these topics SHALL NOT be excluded.
 
-#### Scenario: Replicated topic is not replicated again
+#### Scenario: Replicated topic is not replicated back
 
 - **WHEN** cluster `dc1` has topic `dc2.orders` replicated from `dc2` and repeated replication is off
-- **THEN** `dc2.orders` is not copied from `dc1` to `dc3`
+- **THEN** `dc2.orders` is not copied back from `dc1` to `dc2`
 
 #### Scenario: Repeated replication can be enabled
 
 - **WHEN** cluster `dc1` has topic `dc2.orders` and `mirrorMaker.repeatedReplication` is `true`
-- **THEN** `dc1.dc2.orders` appears in `dc3`
+- **THEN** `dc1.dc2.orders` appears in `dc2`
 
 ### Requirement: Mirror Maker properties from environment variables
 
