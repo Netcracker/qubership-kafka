@@ -299,16 +299,14 @@ Find Backup By Timestamp
     ...  - Several backups were created
     ...  Steps:
     ...  1. Navigate to terminal of backup-daemon pod
-    ...  2. Find backup using exact time. Execute following command:
+    ...  2. Find backup using approximate time. Execute following command:
     ...  curl -XGET -u username:password -v -H "Content-Type: application/json" -d '{"ts":"1689762600000"}' localhost:8080/find
-    ...  3. Find backup using approximate time
-    ...  4. Find a backup by specifying time later than the most recent backup
+    ...  3. Find a backup by specifying time later than the most recent backup
     ...  Expected:
-    ...  - 2. The response contains info about backup with specified timestamp
-    ...  - 3. The response contains info about backup that comes next relative to specified time
-    ...  - 4. The response notifies that no such backup or newer was found (HTTP 404, "backup with ts <ts> or newer not found")
+    ...  - 2. The response contains info about backup that comes next relative to specified time
+    ...  - 3. The response notifies that no such backup or newer was found (HTTP 404, "backup with ts <ts> or newer not found")
+    ...  Exact-time search is covered by the automated test KAFKA-TC-0011 (Find Backup).
     [Tags]  id:KAFKA-TC-0031  manual  kafka  domain:backup  jira:CPCAP-13069
-    ...  spec:backup/backup-management/find-backup-by-timestamp/exact-timestamp-finds-the-backup
     ...  spec:backup/backup-management/find-backup-by-timestamp/approximate-timestamp-finds-the-next-newer-backup
     ...  spec:backup/backup-management/find-backup-by-timestamp/timestamp-after-the-latest-backup-is-not-found
     Skip  Manual test, steps in documentation

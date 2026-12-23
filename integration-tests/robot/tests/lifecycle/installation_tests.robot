@@ -6,7 +6,7 @@ Metadata  Capability  lifecycle/installation
 Deploy Kafka With Custom Labels
     [Documentation]
     ...  Preconditions:
-    ...  TODO: missing in CPCAP-13051
+    ...  - No Kafka is installed in the target project (clean install)
     ...  Steps:
     ...  1. Navigate to the Jenkins job Infrastructure/cleaninstall/fullredeploy.Infrastructure
     ...  2. Go - Build with parameters
@@ -249,7 +249,7 @@ Clean Install Latest Sprint Restricted
 Installation To The AWS Public Cloud
     [Documentation]
     ...  Steps:
-    ...  TODO: missing in CPCAP-16261
+    ...  - No manual steps: the installation is run by the e2e pipeline against the AWS public cloud
     ...  Expected:
     ...  - Installation in AWS cloud is completed successfully
     ...  - Robot tests are passed
@@ -260,7 +260,7 @@ Installation To The AWS Public Cloud
 Installation To The OpenShift Cloud
     [Documentation]
     ...  Steps:
-    ...  TODO: missing in CPCAP-16262
+    ...  - No manual steps: the installation is run by the e2e pipeline against the OpenShift cloud
     ...  Expected:
     ...  - Installation to the OCP cloud is completed successfully
     ...  - Robot tests are passed

@@ -43,7 +43,8 @@ Upgrade Latest Sprint DRD TLS Certs
     ...  2. Build with parameters
     ...  3. Deploy with parameters from integration-tests/robot/tests/security/params/drd_tls_certs_values.yaml (fill in the <placeholders>)
     ...  Expected:
-    ...  TODO: missing in CPCAP-13036
+    ...  - Job - Finished: SUCCESS
+    ...  - All pods are up, status - running, Containers Ready - 1/1. AT passed
     [Tags]  id:KAFKA-TC-0059  pipeline  domain:security  kafka  jira:CPCAP-13036
     ...  spec:security/tls/tls-for-zookeeper-and-service-apis/disaster-recovery-api-over-https
     Skip  Covered by e2e pipeline

@@ -8,7 +8,7 @@
 
 - [x] 2.1 `monitoring/metrics.robot` → capability `monitoring/metrics`: `KAFKA-TC-0007` `broker-jmx-metrics/broker-jmx-metrics-reach-prometheus`; `KAFKA-TC-0008` `monitoring-agent/topic-with-unclean-leader-election-is-reported`.
 - [x] 2.2 `monitoring/alerts.robot` → capability `monitoring/alerts`: `KAFKA-TC-0005` `cluster-availability-alerts/one-broker-down-raises-the-degraded-alert`; `KAFKA-TC-0006` `cluster-availability-alerts/all-brokers-down-raise-the-down-alert`.
-- [x] 2.3 `monitoring/dashboards_tests.robot` → capability `monitoring/dashboards`: `KAFKA-TC-0061` `kafka-monitoring-dashboard/dashboard-shows-broker-failures`; `KAFKA-TC-0032` `backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard` (see proposal, difference 5).
+- [x] 2.3 `monitoring/dashboards_tests.robot` → capability `monitoring/dashboards`: `KAFKA-TC-0061` `kafka-monitoring-dashboard/dashboard-shows-broker-failures`; `KAFKA-TC-0032` `backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard`, and `monitoring/metrics` `backup-daemon-health-metrics/backup-daemon-health-follows-its-pod`.
 
 ## 3. Resolve differences
 
@@ -26,3 +26,4 @@
 - [ ] 4.2 Robot tests for `metrics/consumer-group-lag-metrics` (both scenarios), `alerts/consumer-lag-alert/lag-above-the-threshold-fires-the-alert` and `dashboards/kafka-exporter-dashboard/dashboard-shows-consumer-group-lag`, run only when the lag exporter is enabled.
 - [ ] 4.3 Robot tests for `alerts/version-compatibility-alert/supported-version-raises-no-alert`, `alerts/missing-metrics-alert/stopped-monitoring-agent-raises-the-alert`, `metrics/monitoring-agent/cluster-status-is-published` and `alerts/mirror-maker-alerts/mirror-maker-down-raises-the-alarm` (the last only when Mirror Maker monitoring is installed).
 - [ ] 4.4 Decide whether alert rules should depend on `global.installDashboard`; if not, give them their own parameter (backward compatible, defaulting to the current behaviour) and remove the known issue from `monitoring/alerts`.
+- [ ] 4.5 `helm template` check for `metrics/backup-daemon-health-metrics/no-backup-daemon-service-monitor-without-monitoring`.

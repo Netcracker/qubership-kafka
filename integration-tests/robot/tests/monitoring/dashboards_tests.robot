@@ -9,15 +9,20 @@ Check Kafka Backup-Daemon Health In Grafana
     ...  - Kafka was deployed with monitoring
     ...  Steps:
     ...  1. Navigate to Grafana and choose Kafka dashboard
-    ...  2. Check widgets about backup daemon in backup-daemon dashboard
-    ...  3. Scale down Backup Daemon
-    ...  4. Check health status in grafana changed to DOWN
-    ...  5. Scale up Backup Daemon
-    ...  6. Choose current name of Backup Daemon. Check health status in grafana changed to UP
+    ...  2. Select your cloud project: the project where Kafka is deployed. Click the "Backup Daemon Dashboard" link at the top of the dashboard
+    ...  3. Check widgets about backup daemon in backup-daemon dashboard
+    ...  4. Scale down Backup Daemon
+    ...  5. Check health status in grafana changed to DOWN
+    ...  6. Scale up Backup Daemon
+    ...  7. Choose current name of Backup Daemon. Check health status in grafana changed to UP
     ...  Expected:
-    ...  TODO: missing in CPCAP-13072
+    ...  - 2. The link opens the Backup Daemon dashboard for the selected project
+    ...  - 3. Backup daemon widgets are displayed and have data
+    ...  - 5. Health status is DOWN
+    ...  - 7. Health status is UP
     [Tags]  id:KAFKA-TC-0032  manual  kafka  domain:monitoring  jira:CPCAP-13072
     ...  spec:monitoring/dashboards/backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard
+    ...  spec:monitoring/metrics/backup-daemon-health-metrics/backup-daemon-health-follows-its-pod
     Skip  Manual test, steps in documentation
 
 Kafka Monitoring In Grafana

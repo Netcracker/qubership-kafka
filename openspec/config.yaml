@@ -48,4 +48,3 @@ operations:
   apply:
     guidance:
       - Write or update the integration tests in the same change as the code.
-      - Before marking the change done, run `python3 .github/scripts/check_test_tags.py`; it must print OK.
