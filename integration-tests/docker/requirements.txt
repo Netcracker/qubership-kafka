@@ -1,5 +1,5 @@
 kazoo==2.10.0
 robotframework-requests==0.9.7
-kafka-python==2.3.2
+kafka-python==2.3.3
 robotframework-retryfailed==0.2.0
 requests==2.34.2
