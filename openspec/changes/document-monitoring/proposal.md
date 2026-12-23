@@ -27,6 +27,9 @@ CRD or chart parameter.
    rule uses `monitoring.thresholds.brokerLeaderSkewAlert`.
 4. The alert rules are installed only with `global.installDashboard: true`, a dashboard parameter. The docs do not
    say that rules depend on it.
+5. `monitoring.serviceMonitorEnabled: false` removes the Kafka, JMX and lag exporter service monitors, but not the backup
+   daemon one, which depends only on `backupDaemon.install` and `monitoring.install`. The spec describes this under
+   `metrics/backup-daemon-health-metrics`.
 
 ## Capabilities
 

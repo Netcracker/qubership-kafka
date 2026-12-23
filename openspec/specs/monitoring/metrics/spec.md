@@ -55,12 +55,32 @@ not show it.
 - **WHEN** the lag exporter is enabled with a white list that does not match a lagging consumer group
 - **THEN** Prometheus has no `kafka_consumergroup_lag` for that group
 
+### Requirement: Backup daemon health metrics
+
+When the backup daemon and monitoring are both installed (`backupDaemon.install: true` and `monitoring.install: true`),
+the chart SHALL create a service monitor that scrapes the backup daemon's `/health/prometheus` endpoint every `30s`,
+over HTTPS when both `global.tls.enabled` and `backupDaemon.tls.enabled` are `true`. The endpoint SHALL report the
+backup daemon's health, so that Prometheus and the Backup Daemon dashboard show it as down while the backup daemon
+has no running pod and as up again once a pod runs. This service monitor does not depend on
+`monitoring.serviceMonitorEnabled`.
+
+#### Scenario: Backup daemon health follows its pod
+
+- **WHEN** the backup daemon is scaled to 0 replicas and then scaled back up
+- **THEN** its health is reported as down while it has no running pod and as up once a pod runs again
+
+#### Scenario: No backup daemon service monitor without monitoring
+
+- **WHEN** the chart is rendered with `backupDaemon.install: true` and `monitoring.install: false`
+- **THEN** no backup daemon `ServiceMonitor` is rendered
+
 ### Requirement: Service monitors
 
 When monitoring is installed and `monitoring.serviceMonitorEnabled` is `true`, the chart SHALL create service
 monitors for the monitoring agent (cluster state scraped every `60s` by default), the broker JMX metrics, the lag
 exporter when enabled, and Mirror Maker monitoring when installed. With `monitoring.serviceMonitorEnabled: false`,
-no service monitor SHALL be created.
+none of these service monitors SHALL be created. The backup daemon service monitor is described under
+Backup daemon health metrics.
 
 #### Scenario: Service monitors can be disabled
 

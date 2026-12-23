@@ -6,7 +6,7 @@ Metadata  Capability  availability
 Deploy Kafka In Active-Standby Mode
     [Documentation]
     ...  Preconditions:
-    ...  TODO: missing in CPCAP-13074
+    ...  - Two Kubernetes/OpenShift clouds, one for each side, with ZooKeeper available in each (zookeeper.zookeeper-service:2181)
     ...  Steps:
     ...  1. Navigate to the Jenkins job DP.Pub.Helm_deployer
     ...  2. Go - Build with parameters
@@ -18,6 +18,7 @@ Deploy Kafka In Active-Standby Mode
     ...  Expected:
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
+    ...  - Both deploy jobs (active and standby side) finish successfully
     [Tags]  id:KAFKA-TC-0033  manual  kafka  domain:availability  jira:CPCAP-13074
     ...  spec:availability/disaster-recovery/site-mode/deployed-mode-is-reported
     Skip  Manual test, steps in documentation
@@ -34,7 +35,8 @@ Check Replication Between Active And Standby Side
 Check Topics Config Replication Via Backup Daemon
     [Documentation]
     ...  Preconditions:
-    ...  TODO: missing in CPCAP-13076
+    ...  - Two Kafka sides deployed as an active-standby pair with `global.disasterRecovery.topicsBackup.enabled`
+    ...  - S3 storage configured for the backup daemon
     ...  Steps:
     ...  1. Check number of last backup on s3 storage
     ...  2. Create new topic
@@ -42,7 +44,8 @@ Check Topics Config Replication Via Backup Daemon
     ...  4. Check that number of last backup changed in s3 storage
     ...  5. Check that topic restored in another kafka-cluster
     ...  Expected:
-    ...  TODO: missing in CPCAP-13076
+    ...  - 4. The number of the last backup in S3 storage has changed
+    ...  - 5. The new topic exists in the other Kafka cluster
     [Tags]  id:KAFKA-TC-0035  manual  kafka  domain:availability  jira:CPCAP-13076
     ...  spec:availability/disaster-recovery/topic-configuration-backup-mode/topics-created-on-the-old-active-side-exist-after-switchover
     Skip  Manual test, steps in documentation

@@ -17,7 +17,7 @@
 - [ ] 3.2 Fix `Get Image Tag` in `image_tests.robot` to take the part after the last `:` of the last path segment; run the `kafka_images` test.
 - [ ] 3.3 Guard the nil status in the migration start of `kafka_reconciler.go`, with a unit test.
 - [ ] 3.4 Add the migration rendering check and `kafka.kraft.migrationTimeout` to `docs/public/kraft-migration.md`.
-- [ ] 3.5 Fill in the "TODO: missing" parts of `KAFKA-TC-0030`, `0048`, `0049` and `0056` from the Jira cases.
+- [x] 3.5 Fill in the "TODO: missing" parts of `KAFKA-TC-0030`, `0048`, `0049` and `0056` from the Jira cases.
 
 ## 4. Cover scenarios without tests
 
