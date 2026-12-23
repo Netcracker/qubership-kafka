@@ -6,11 +6,12 @@ permissions:
   actions: read
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches: [main]
-  push:
-    branches: [main]
+  push
+#  pull_request:
+#    types: [opened, synchronize, reopened]
+#    branches: [main]
+#  push:
+#    branches: [main]
 
 jobs:
 
@@ -47,11 +48,10 @@ jobs:
 
   Kafka-Pipeline:
     needs: Wait-for-images
-    uses: Netcracker/qubership-test-pipelines/.github/workflows/kafka.yaml@4280bec890fb3f291e625b569b397b5e20c311a7 # v1.20.1
+    uses: Netcracker/qubership-test-pipelines/.github/workflows/kafka.yaml@feat/test_pipe_improvement # v1.20.1
     with:
       repository_name: ${{ github.repository }}
       service_branch: '${{ github.head_ref || github.ref_name }}'
-      pipeline_branch: '4280bec890fb3f291e625b569b397b5e20c311a7' # v1.20.1 renovate: depName=Netcracker/qubership-test-pipelines
       skip_tests: ${{ fromJSON(needs.Wait-for-images.outputs.skip_tests) }}
     secrets:
       AWS_S3_ACCESS_KEY_ID: ${{secrets.AWS_S3_ACCESS_KEY_ID}}

@@ -6,15 +6,15 @@ permissions:
   actions: read
 
 on:
-  schedule:
-    - cron: '0 1 * * *'
+  push
+#  schedule:
+#    - cron: '0 1 * * *'
 
 jobs:
   Nightly-Kafka-Pipeline:
-    uses: Netcracker/qubership-test-pipelines/.github/workflows/kafka.yaml@4280bec890fb3f291e625b569b397b5e20c311a7 # v1.20.1
+    uses: Netcracker/qubership-test-pipelines/.github/workflows/kafka.yaml@feat/test_pipe_improvement
     with:
-      service_branch: 'main'
-      pipeline_branch: '4280bec890fb3f291e625b569b397b5e20c311a7' # v1.20.1 renovate: depName=Netcracker/qubership-test-pipelines
+      service_branch: 'feat/test_pipe_improvement'
       scope: 'nightly'
       allure: true
       verify_timeout_core_minutes: 30

@@ -1,0 +1,88 @@
+jobs:
+  ## A special configuration section for generating jobs for installing previous releases on the current version
+  - purpose: automation
+    name: Clean [${release_version}]. Upgrade to [${service_branch}]
+    scopes: [pr, nightly]
+    sequence: upgrade
+    install:
+      version: ${release_version}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      artifact_name: Clean_${release_version}_Kraft_Upgrade_CURRENT_Kraft
+    upgrade:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      artifact_name: Clean_${release_version}_Kraft_Upgrade_CURRENT_Kraft
+
+  - name: Clean [${service_branch}]. Update [${service_branch}] Diff Params in Kraft
+    scopes: [pr, nightly]
+    sequence: upgrade
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      artifact_name: Clean_CURRENT_Update_CURRENT_Diff_Params_Kraft
+    upgrade:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_update_sc_kraft.yml
+      kafka_service_template: templates/kafka-service/kafka_update_sc_kraft.yml
+      artifact_name: Clean_CURRENT_Update_CURRENT_Diff_Params_Kraft
+
+  - name: Clean [${service_branch}] in non-TLS
+    scopes: [pr, nightly]
+    sequence: install
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft.yml
+      artifact_name: Clean_CURRENT_non-TLS
+
+  - name: Clean [${service_branch}] with Monitoring and Allure
+    scopes: [nightly]
+    sequence: install
+    monitoring: true
+    allure: true
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft_monitoring_allure.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft_monitoring_allure.yml
+      artifact_name: Clean_CURRENT_monitoring
+
+  - name: Clean [${service_branch}] in TLS
+    scopes: [pr, nightly]
+    sequence: install
+    tls: true
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft_tls.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft_tls.yml
+      artifact_name: Clean_CURRENT_TLS
+
+  - name: Clean [${service_branch}] on S3 storage
+    scopes: [pr, nightly]
+    sequence: install
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_kraft_s3.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_kraft_s3.yml
+      s3: true
+      artifact_name: Clean_CURRENT_S3
+
+  - name: Clean [${service_branch}] - Hardening Check
+    scopes: [hardening]
+    sequence: install
+    monitoring: true
+    install:
+      version: ${service_branch}
+      kafka_template: templates/kafka-service/kafka_clean_sc_hardening.yml
+      kafka_service_template: templates/kafka-service/kafka_clean_sc_hardening.yml
+      artifact_name: Clean_CURRENT_Hardening_Check
+
+migration:
+  zookeeper_template: templates/zookeeper-service/zookeeper_install_APP_k8s.yml
+  kafka_install_template: templates/kafka-service/kafka_clean_migration.yml
+  kafka_migrate_template: templates/kafka-service/kafka_clean_migration_kraft.yml
+  kafka_upgrade_template: templates/kafka-service/kafka_clean_kraft.yml
+  kafka3_image: qubership-docker-kafka-3
+  kafka4_image: qubership-docker-kafka-4
