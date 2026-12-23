@@ -18,7 +18,7 @@ Deploy Kafka In Active-Standby Mode
     ...  Expected:
     ...  - Job - Finished: SUCCESS
     ...  - All pods are up, status - running, Containers Ready - 1/1
-    [Tags]  id:KAFKA-TC-0033  manual  kafka  availability  jira:CPCAP-13074
+    [Tags]  id:KAFKA-TC-0033  manual  kafka  domain:availability  jira:CPCAP-13074
     ...  spec:availability/disaster-recovery/site-mode/deployed-mode-is-reported
     Skip  Manual test, steps in documentation
 
@@ -28,7 +28,7 @@ Check Replication Between Active And Standby Side
     ...  through Kafka Mirror Maker. That scheme is not used and is not recommended: the only supported disaster
     ...  recovery option is the topic configuration backup mode (see KAFKA-TC-0035 and KAFKA-TC-0036). Mirror
     ...  Maker replication between two independent Kafka clusters is covered by KAFKA-TC-0062.
-    [Tags]  id:KAFKA-TC-0034  manual  deprecated  kafka  availability  jira:CPCAP-13075
+    [Tags]  id:KAFKA-TC-0034  manual  deprecated  kafka  domain:availability  jira:CPCAP-13075
     Skip  Deprecated, kept for history: Mirror Maker is not used for disaster recovery
 
 Check Topics Config Replication Via Backup Daemon
@@ -43,7 +43,7 @@ Check Topics Config Replication Via Backup Daemon
     ...  5. Check that topic restored in another kafka-cluster
     ...  Expected:
     ...  TODO: missing in CPCAP-13076
-    [Tags]  id:KAFKA-TC-0035  manual  kafka  availability  jira:CPCAP-13076
+    [Tags]  id:KAFKA-TC-0035  manual  kafka  domain:availability  jira:CPCAP-13076
     ...  spec:availability/disaster-recovery/topic-configuration-backup-mode/topics-created-on-the-old-active-side-exist-after-switchover
     Skip  Manual test, steps in documentation
 
@@ -66,6 +66,6 @@ Switchover Changes The Active And Standby Side
     ...  - 3. Mode changed to standby. Backup taken and the backup daemon then scaled to 0
     ...  - 4. `status.disasterRecoveryStatus` passes through `running` and ends as `done` on both sides
     ...  - 5. Each side reports its new mode
-    [Tags]  id:KAFKA-TC-0036  manual  kafka  availability  jira:CPCAP-13077
+    [Tags]  id:KAFKA-TC-0036  manual  kafka  domain:availability  jira:CPCAP-13077
     ...  spec:availability/disaster-recovery/switchover/switchover-waits-for-a-backup-to-restore
     Skip  Manual test, steps in documentation

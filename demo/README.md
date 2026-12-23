@@ -46,7 +46,7 @@ docker-compose ps
 docker-compose exec integration-tests robot -i kafka_crud ./tests
 
 # Backup tests
-docker-compose exec integration-tests robot -i backup ./tests
+docker-compose exec integration-tests robot -i domain:backup ./tests
 
 # Full suite
 docker-compose exec integration-tests robot ./tests

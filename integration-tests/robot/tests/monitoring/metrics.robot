@@ -23,13 +23,13 @@ Check Unclean Leader Election Metric Exists In Prometheus
 
 *** Test Cases ***
 Check JMX Metrics
-    [Tags]  id:KAFKA-TC-0007  monitoring  kafka  prometheus  jmx_metrics  jira:CPCAP-13067
+    [Tags]  id:KAFKA-TC-0007  domain:monitoring  kafka  prometheus  jmx_metrics  jira:CPCAP-13067
     ...  spec:monitoring/metrics/broker-jmx-metrics/broker-jmx-metrics-reach-prometheus
     Wait Until Keyword Succeeds  ${FIND_METRIC_RETRY_TIME}  ${FIND_METRIC_RETRY_INTERVAL}
     ...  Check JMX Metrics Exist In Prometheus
 
 Check Unclean Leader Election Metric
-    [Tags]  id:KAFKA-TC-0008  monitoring  kafka  prometheus  unclean_leader_election_metric
+    [Tags]  id:KAFKA-TC-0008  domain:monitoring  kafka  prometheus  unclean_leader_election_metric
     ...  spec:monitoring/metrics/monitoring-agent/topic-with-unclean-leader-election-is-reported
     ${admin} =  Create Admin Client
     &{configs}=  Create Dictionary  unclean.leader.election.enable=true

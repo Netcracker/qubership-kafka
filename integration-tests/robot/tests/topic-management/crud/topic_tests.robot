@@ -37,7 +37,7 @@ Cleanup
 
 *** Test Cases ***
 Test Topic Creation
-    [Tags]  id:KAFKA-TC-0020  topic_management  kafka_crud  kafka  jira:CPCAP-13053
+    [Tags]  id:KAFKA-TC-0020  domain:topic-management  kafka_crud  kafka  jira:CPCAP-13053
     ...  spec:topic-management/topic-lifecycle/topic-creation/topic-is-created-with-requested-partitions
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Absence of Topic
@@ -46,7 +46,7 @@ Test Topic Creation
     ...  Check Existence of Topic
 
 Test Topic Change
-    [Tags]  id:KAFKA-TC-0021  topic_management  kafka_crud  kafka  jira:CPCAP-13054
+    [Tags]  id:KAFKA-TC-0021  domain:topic-management  kafka_crud  kafka  jira:CPCAP-13054
     ...  spec:topic-management/topic-lifecycle/partition-increase/partition-count-is-increased
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Amount Of Partitions  ${1}
@@ -55,7 +55,7 @@ Test Topic Change
     ...  Check Amount Of Partitions  ${3}
 
 Test Topic Deletion
-    [Tags]  id:KAFKA-TC-0022  topic_management  kafka_crud  kafka  jira:CPCAP-13055
+    [Tags]  id:KAFKA-TC-0022  domain:topic-management  kafka_crud  kafka  jira:CPCAP-13055
     ...  spec:topic-management/topic-lifecycle/topic-deletion/deleted-topic-disappears-from-topic-list
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Existence of Topic

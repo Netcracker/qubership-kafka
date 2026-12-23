@@ -24,7 +24,7 @@ def get_excluded_tags(environ) -> list:
     if not check_that_parameters_are_presented(environ,
                                                'BACKUP_DAEMON_HOST',
                                                'BACKUP_DAEMON_PORT'):
-        excluded_tags.append('backup')
+        excluded_tags.append('domain:backup')
     if not check_that_parameters_are_presented(environ,
                                                'BACKUP_DAEMON_USER',
                                                'BACKUP_DAEMON_PASSWORD'):

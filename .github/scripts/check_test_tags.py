@@ -79,9 +79,10 @@ def check_spec_tag(tag):
     return None
 
 
-DOMAIN_TAGS = {d.replace('-', '_') for d in domains}
+DOMAIN_TAGS = {'domain:' + d for d in domains}
 TAG = re.compile(r'[a-z0-9]+(_[a-z0-9]+)*')
 KEY_TAG = {
+    'domain': (re.compile(r'domain:[a-z0-9]+(-[a-z0-9]+)*'), 'domain:<domain>'),
     'id': (re.compile(r'id:KAFKA-TC-\d{4}'), 'id:KAFKA-TC-NNNN'),
     'jira': (re.compile(r'jira:[A-Z][A-Z0-9]*-\d+'), 'jira:<PROJECT>-<number>'),
     # read by the robotframework-retryfailed listener, not a classification tag
@@ -103,7 +104,7 @@ def check_test(f, t, cap):
 
     dom_tags = [x for x in tags if x in DOMAIN_TAGS]
     if cap:
-        want = cap.split('/')[0].replace('-', '_')
+        want = 'domain:' + cap.split('/')[0]
         if want not in tags:
             err('lacks domain tag %s' % want)
     if len(dom_tags) > 1:
@@ -123,7 +124,7 @@ def check_test(f, t, cap):
             if not pattern.fullmatch(tag):
                 err('tag %s does not match %s' % (tag, form))
         else:
-            err('tag %s: key:value form is allowed only for id:, spec:, jira: and test:retry(N)' % tag)
+            err('tag %s: key:value form is allowed only for id:, domain:, spec:, jira: and test:retry(N)' % tag)
 
     kinds = [k for k in ('manual', 'pipeline') if k in tags]
     if len(kinds) == 2:

@@ -16,7 +16,7 @@ Check Kafka Backup-Daemon Health In Grafana
     ...  6. Choose current name of Backup Daemon. Check health status in grafana changed to UP
     ...  Expected:
     ...  TODO: missing in CPCAP-13072
-    [Tags]  id:KAFKA-TC-0032  manual  kafka  monitoring  jira:CPCAP-13072
+    [Tags]  id:KAFKA-TC-0032  manual  kafka  domain:monitoring  jira:CPCAP-13072
     ...  spec:monitoring/dashboards/backup-daemon-dashboard-link/link-points-to-the-backup-daemon-dashboard
     Skip  Manual test, steps in documentation
 
@@ -40,6 +40,6 @@ Kafka Monitoring In Grafana
     ...  - 6. One pod is down
     ...  - 8. All pods are down
     ...  - 10. All pods are up and all widgets have actual data
-    [Tags]  id:KAFKA-TC-0061  pipeline  monitoring  kafka  jira:CPCAP-13071
+    [Tags]  id:KAFKA-TC-0061  pipeline  domain:monitoring  kafka  jira:CPCAP-13071
     ...  spec:monitoring/dashboards/kafka-monitoring-dashboard/dashboard-shows-broker-failures
     Skip  Covered by e2e pipeline

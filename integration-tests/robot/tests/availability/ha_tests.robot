@@ -86,7 +86,7 @@ Create Kafka Topic With Exception
 
 *** Test Cases ***
 Test Producing And Consuming Data Without Zookeeper
-    [Tags]  id:KAFKA-TC-0023  availability  kafka_ha  kafka_ha_without_zookeeper  kafka  jira:CPCAP-13060
+    [Tags]  id:KAFKA-TC-0023  domain:availability  kafka_ha  kafka_ha_without_zookeeper  kafka  jira:CPCAP-13060
     ...  spec:availability/broker-failover/messaging-without-zookeeper/produce-and-consume-continue-while-zookeeper-is-down
     ...  spec:availability/broker-failover/messaging-without-zookeeper/topic-management-resumes-after-zookeeper-returns
     ${pod_names}=  Get Pod Names By Service Name  %{KAFKA_HOST}  %{KAFKA_OS_PROJECT}
@@ -116,7 +116,7 @@ Test Producing And Consuming Data Without Zookeeper
     [Teardown]  Scale Up Full Service  %{ZOOKEEPER_HOST}  %{ZOOKEEPER_OS_PROJECT}
 
 Test Producing And Consuming Data Without Kafka Master
-    [Tags]  id:KAFKA-TC-0024  availability  kafka_ha  kafka_ha_without_kafka_master  kafka  jira:CPCAP-13061
+    [Tags]  id:KAFKA-TC-0024  domain:availability  kafka_ha  kafka_ha_without_kafka_master  kafka  jira:CPCAP-13061
     ...  spec:availability/broker-failover/leader-broker-failure/data-is-consumed-after-the-partition-leader-is-stopped
     ${admin} =  Create Admin Client
     ${env_names}=  Create List  BROKER_ID

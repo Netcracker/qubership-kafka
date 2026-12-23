@@ -173,7 +173,7 @@ Produce With Current Credentials Should Fail
 
 *** Test Cases ***
 Test Client Password Change
-    [Tags]  id:KAFKA-TC-0028  security  kafka_password_change  kafka
+    [Tags]  id:KAFKA-TC-0028  domain:security  kafka_password_change  kafka
     ...  spec:security/password-change/credential-change-is-applied-automatically/new-client-password-works-and-the-old-one-is-rejected
     # Baseline with SecretData credentials (KAFKA_USER / KAFKA_PASSWORD from services-secret)
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_COUNT}  ${OPERATION_RETRY_INTERVAL}

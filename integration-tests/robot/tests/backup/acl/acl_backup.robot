@@ -130,7 +130,7 @@ Check All ACL For Topics
 
 *** Test Cases ***
 Full Backup And Restore ACL
-    [Tags]  id:KAFKA-TC-0004  backup  kafka  acl_backup  jira:CPCAP-13064
+    [Tags]  id:KAFKA-TC-0004  domain:backup  kafka  acl_backup  jira:CPCAP-13064
     ...  spec:backup/topic-backup/acl-backup-and-restore/acls-are-restored-with-topics
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_ACL_TOPIC}-2
