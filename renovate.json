@@ -5,6 +5,9 @@
     "config:best-practices",
     "schedule:weekly"
   ],
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
   "packageRules": [
     {
       "description": "Update Go version everywhere at once: build image, go.mod and GitHub Actions workflows",
