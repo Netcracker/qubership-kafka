@@ -12,8 +12,6 @@ rules:
     resources:
       - deployments
       - replicasets
-      - statefulsets
-      - daemonsets
     verbs:
       - get
       - create
@@ -42,7 +40,7 @@ rules:
   - apiGroups:
       - {{ .Values.operator.apiGroup }}
     resources:
-      - '*'
+      - kafkas
     verbs:
       - get
       - list
@@ -51,6 +49,20 @@ rules:
       - update
       - patch
       - delete
+  - apiGroups:
+      - {{ .Values.operator.apiGroup }}
+    resources:
+      - kafkas/status
+    verbs:
+      - get
+      - update
+      - patch
+  - apiGroups:
+      - {{ .Values.operator.apiGroup }}
+    resources:
+      - kafkas/finalizers
+    verbs:
+      - update
   - apiGroups:
       - ""
     resources:

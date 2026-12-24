@@ -121,7 +121,7 @@ The following topics are covered in this chapter:
 * [Frequently Asked Questions](#frequently-asked-questions)
   * [What to do if a Kubernetes version is upgraded before application?](#what-to-do-if-a-kubernetes-version-is-upgraded-before-application)
   * [Deploy job failed with status check but application works fine](#deploy-job-failed-with-status-check-but-application-works-fine)
-  * [Deploy job failed with unknown fields in kafkaservices.qubership.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesqubershipcom)
+  * [Deploy job failed with unknown fields in kafkaservices.netcracker.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesnetcrackercom)
   * [Deploy job failed with some error in templates](#deploy-job-failed-with-some-error-in-templates)
   * [How to deploy several Kafka clusters with one ZooKeeper](#how-to-deploy-several-kafka-clusters-with-one-zookeeper)
 <!-- TOC -->
@@ -251,7 +251,7 @@ Install and upgrade the applications in this order:
 4. `kafka-services`
 
 A CRD and the application that uses it must be the same version. A version mismatch makes the operator send a CR that the installed schema rejects, which surfaces as CR
-apply and validation errors — see [Deploy job failed with unknown fields in kafkaservices.qubership.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesqubershipcom).
+apply and validation errors — see [Deploy job failed with unknown fields in kafkaservices.netcracker.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesnetcrackercom).
 
 Two deviations from this order are supported:
 
@@ -306,9 +306,13 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
     ```yaml
     rules:
       - apiGroups:
-          - qubership.com
+          - netcracker.com
         resources:
-          - "*"
+          - kafkas
+          - kafkaservices
+          - kafkausers
+          - kmmconfigs
+          - akhqconfigs
         verbs:
           - create
           - get
@@ -317,6 +321,28 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
           - update
           - watch
           - delete
+      - apiGroups:
+          - netcracker.com
+        resources:
+          - kafkas/status
+          - kafkaservices/status
+          - kafkausers/status
+          - kmmconfigs/status
+          - akhqconfigs/status
+        verbs:
+          - get
+          - update
+          - patch
+      - apiGroups:
+          - netcracker.com
+        resources:
+          - kafkas/finalizers
+          - kafkaservices/finalizers
+          - kafkausers/finalizers
+          - kmmconfigs/finalizers
+          - akhqconfigs/finalizers
+        verbs:
+          - update
       - apiGroups:
           - ""
         resources:
@@ -371,17 +397,6 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
           - events
         verbs:
           - create
-      - apiGroups:
-          - apps
-        resources:
-          - statefulsets
-        verbs:
-          - create
-          - delete
-          - get
-          - list
-          - patch
-          - update
       - apiGroups:
           - networking.k8s.io
         resources:
@@ -442,7 +457,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
   kind: ClusterRoleBinding
   apiVersion: rbac.authorization.k8s.io/v1
   metadata:
-    name: token-review-crb-NAMESPACE
+    name: token-review-kafka-crb-NAMESPACE
   subjects:
     - kind: ServiceAccount
       name: kafka-service-operator
@@ -507,7 +522,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     rules:
       - apiGroups: ["apiextensions.k8s.io"]
         resources: ["customresourcedefinitions"]
-        verbs: ["get", "create", "patch"]
+        verbs: ["get", "create", "update"]
     ```
 
 * If `operator.kmmConfiguratorEnabled` is set to `true` the following grants should be provided for the `ClusterRole` of deployment user:
@@ -515,7 +530,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kmmconfigs
         - kmmconfigs/status
@@ -540,7 +555,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - akhqconfigs
         - akhqconfigs/status
@@ -566,7 +581,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kafkausers
         - kafkausers/status
@@ -580,10 +595,13 @@ If it is not possible to provide them to the deployment user, you have to apply 
     - apiGroups:
         - ""
       resources:
-        - configmaps
+        - secrets
       verbs:
+        - get
         - list
         - watch
+        # only if operator.kafkaUserConfigurator.secretCreatingEnabled is true
+        - create
     ```
 
 * If `kafka.getRacksFromNodeLabels` is set to `true` the following grants should be provided for the `ClusterRole` of deployment user:
@@ -624,7 +642,7 @@ need to create that resources before running deploy job.
   rules:
   #kafkaUserConfigurator permissions
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kafkausers
         - kafkausers/status
@@ -714,9 +732,9 @@ need to create that resources before running deploy job.
       resources:
         - customresourcedefinitions
       resourceNames: 
-        - "kafkausers.qubership.com"
-        - "akhqconfigs.qubership.com"
-        - "kmmconfigs.qubership.com"
+        - "kafkausers.netcracker.com"
+        - "akhqconfigs.netcracker.com"
+        - "kmmconfigs.netcracker.com"
   ```
 
 * Cluster Role Binding:
@@ -2354,13 +2372,13 @@ manually as follows:
 * For OpenShift execute the following command:
 
   ```sh
-  oc delete crd kafkaservices.qubership.com
+  oc delete crd kafkaservices.netcracker.com
   ```
 
 * For Kubernetes execute the following command:
 
   ```sh
-  kubectl delete crd kafkaservices.qubership.com
+  kubectl delete crd kafkaservices.netcracker.com
   ```
 
 **Important**: Kafka service versions until **2.6.1-3.10** have a bug with Persistent Volume Claims creation.
@@ -2459,9 +2477,9 @@ Apply the old CRD version without `validation` section:
 apiVersion: apiextensions.k8s.io/v1beta1
 kind: CustomResourceDefinition
 metadata:
-  name: kafkaservices.qubership.com
+  name: kafkaservices.netcracker.com
 spec:
-  group: qubership.com
+  group: netcracker.com
   names:
     kind: KafkaService
     listKind: KafkaServiceList
@@ -2938,12 +2956,12 @@ resource and analyze them.
 For example:
 
 ```bash
-kubect get kafkaservices.qubership.com -o yaml
+kubect get kafkaservices.netcracker.com -o yaml
 ```
 
 You can also increase the pod readiness timeout `global.podReadinessTimeout: 600` and try to run the job again.
 
-## Deploy job failed with unknown fields in kafkaservices.qubership.com
+## Deploy job failed with unknown fields in kafkaservices.netcracker.com
 
 It can be an issue with CRD changes. Refer to [CRD Upgrade](#crd-upgrade) for details.
 
