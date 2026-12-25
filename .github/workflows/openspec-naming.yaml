@@ -1,0 +1,30 @@
+---
+name: OpenSpec Naming Check
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "openspec/**"
+      - ".github/scripts/check_openspec_naming.py"
+      - ".github/workflows/openspec-naming.yaml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "openspec/**"
+      - ".github/scripts/check_openspec_naming.py"
+      - ".github/workflows/openspec-naming.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  check-openspec-naming:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check OpenSpec naming conventions
+        run: python3 .github/scripts/check_openspec_naming.py
