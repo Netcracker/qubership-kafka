@@ -183,7 +183,7 @@ Check Consumed Message
 
 *** Test Cases ***
 V2 Backup Uses Default S3 Alias Container
-    [Tags]  id:KAFKA-TC-0018  kafka  domain:backup  backup_v2  backup_v2_aliases
+    [Tags]  id:KAFKA-TC-0018  kafka  domain:backup  backup  backup_v2  backup_v2_aliases
     ...  spec:backup/backup-storage/s3-aliases-and-the-version-2-api/version-2-backup-goes-to-the-default-alias-bucket
     ${backup_id}=  Set Variable  ${None}
     ${restore_id}=  Set Variable  ${None}

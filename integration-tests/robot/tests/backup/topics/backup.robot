@@ -188,7 +188,7 @@ Check Topic Configuration
 
 *** Test Cases ***
 Full Backup And Restore
-    [Tags]  id:KAFKA-TC-0009  kafka  domain:backup  full_backup  full_restore  jira:CPCAP-13062
+    [Tags]  id:KAFKA-TC-0009  kafka  domain:backup  backup  full_backup  full_restore  jira:CPCAP-13062
     ...  spec:backup/topic-backup/topic-restore/deleted-topic-is-restored-with-its-configuration
     ...  spec:backup/topic-backup/topic-configuration-backup/full-backup-captures-all-topics
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
@@ -200,7 +200,7 @@ Full Backup And Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Full Backup And Restore From Timestamp
-    [Tags]  id:KAFKA-TC-0010  kafka  domain:backup  full_backup  full_restore
+    [Tags]  id:KAFKA-TC-0010  kafka  domain:backup  backup  full_backup  full_restore
     ...  spec:backup/topic-backup/topic-restore/restore-by-timestamp
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
@@ -212,7 +212,7 @@ Full Backup And Restore From Timestamp
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Find Backup
-    [Tags]  id:KAFKA-TC-0011  kafka  domain:backup  find_backup  jira:CPCAP-13069
+    [Tags]  id:KAFKA-TC-0011  kafka  domain:backup  backup  find_backup  jira:CPCAP-13069
     ...  spec:backup/backup-management/find-backup-by-timestamp/exact-timestamp-finds-the-backup
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
@@ -222,7 +222,7 @@ Find Backup
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Full Backup And Granular Restore
-    [Tags]  id:KAFKA-TC-0012  kafka  domain:backup  full_backup  granular_restore  jira:CPCAP-13063
+    [Tags]  id:KAFKA-TC-0012  kafka  domain:backup  backup  full_backup  granular_restore  jira:CPCAP-13063
     ...  spec:backup/topic-backup/topic-restore/deleted-topic-is-restored-with-its-configuration
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Full Backup
@@ -233,7 +233,7 @@ Full Backup And Granular Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Granular Backup And Restore
-    [Tags]  id:KAFKA-TC-0013  kafka  domain:backup  granular_backup  granular_restore  jira:CPCAP-13063
+    [Tags]  id:KAFKA-TC-0013  kafka  domain:backup  backup  granular_backup  granular_restore  jira:CPCAP-13063
     ...  spec:backup/topic-backup/topic-configuration-backup/granular-backup-of-listed-topics
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}-2
@@ -247,7 +247,7 @@ Granular Backup And Restore
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Delete Backup By ID
-    [Tags]  id:KAFKA-TC-0014  kafka  domain:backup  backup_deletion  jira:CPCAP-13066
+    [Tags]  id:KAFKA-TC-0014  kafka  domain:backup  backup  backup_deletion  jira:CPCAP-13066
     ...  spec:backup/backup-management/backup-eviction/backup-is-deleted-by-id
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
     ${backup_id}=  Full Backup
@@ -258,7 +258,7 @@ Delete Backup By ID
     ...  AND  Run Keyword If Test Failed  Delete Backup  ${backup_id}
 
 Unauthorized Access
-    [Tags]  id:KAFKA-TC-0015  kafka  domain:backup  unauthorized_access
+    [Tags]  id:KAFKA-TC-0015  kafka  domain:backup  backup  unauthorized_access
     ...  spec:backup/backup-management/backup-daemon-rest-api/request-without-credentials-is-rejected
     ${verify}=  Set Variable If  '${KAFKA_BACKUP_DAEMON_PROTOCOL}' == 'https'  /backupTLS/ca.crt  ${True}
     Create Session  backup_unauthorized  ${KAFKA_BACKUP_DAEMON_PROTOCOL}://${KAFKA_BACKUP_DAEMON_HOST}:${KAFKA_BACKUP_DAEMON_PORT}  verify=${verify}
@@ -267,7 +267,7 @@ Unauthorized Access
     Should Be Equal As Strings  ${response.status_code}  401
 
 Not Evictable Backup
-    [Tags]  id:KAFKA-TC-0016  kafka  domain:backup  not_evictable  jira:CPCAP-13065
+    [Tags]  id:KAFKA-TC-0016  kafka  domain:backup  backup  not_evictable  jira:CPCAP-13065
     ...  spec:backup/backup-management/backup-eviction/backup-can-be-marked-not-evictable
     Create Topic With Custom Configuration  ${KAFKA_BACKUP_TOPIC}
     ${backup_id}=  Not Evictable Backup
@@ -278,7 +278,7 @@ Not Evictable Backup
     [Teardown]  Run Keywords  Delete Topics  AND  Delete Backup  ${backup_id}
 
 Granular Backup And Restore By Topic Regex
-    [Tags]  id:KAFKA-TC-0017  kafka  domain:backup  granular_backup  granular_restore  restore_by_regex
+    [Tags]  id:KAFKA-TC-0017  kafka  domain:backup  backup  granular_backup  granular_restore  restore_by_regex
     ...  spec:backup/topic-backup/topic-configuration-backup/granular-backup-by-topic-regex
     ...  spec:backup/topic-backup/topic-restore/restore-by-topic-regex
     Create Topic With Generated Data  ${KAFKA_BACKUP_TOPIC}-1
