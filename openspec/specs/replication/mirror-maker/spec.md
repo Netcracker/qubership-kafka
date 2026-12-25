@@ -52,8 +52,8 @@ The configuration SHALL list both clusters. When `regionName` is set, it SHALL s
 define a flow from the other cluster to the region; otherwise it SHALL define a flow in each direction between the
 two clusters. Flows SHALL be enabled only when `mirrorMaker.replicationFlowEnabled` is `true` (default `false`) or
 `global.disasterRecovery.mirrorMakerReplication.enabled` is `true`, a parameter kept for compatibility although
-Mirror Maker is no longer a supported disaster recovery option (see `availability/disaster-recovery`). When the KMM
-configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics to replicate.
+Mirror Maker is no longer a supported disaster recovery option (see `availability/disaster-recovery`). Which source
+sets the topics and transformations for those flows is defined by `Topic selection source`.
 
 #### Scenario: Region receives topics from other clusters
 
@@ -66,13 +66,34 @@ configurator is disabled, `mirrorMaker.topicsToReplicate` SHALL set the topics t
 - **WHEN** KMM is installed without `replicationFlowEnabled` and without `mirrorMakerReplication.enabled`
 - **THEN** every flow in the configuration is disabled and no topic is copied
 
+### Requirement: Topic selection source
+
+`mirrorMaker.topicsToReplicate` and `KmmConfig` SHALL NOT both drive the topic list at once. When
+`operator.kmmConfiguratorEnabled` is `false` (default), the operator SHALL write `mirrorMaker.topicsToReplicate`
+into the KMM configuration as the topics to replicate, and SHALL apply `mirrorMaker.transformation` to every
+enabled flow. When `operator.kmmConfiguratorEnabled` is `true`, the operator SHALL ignore
+`mirrorMaker.topicsToReplicate` and `mirrorMaker.transformation`; topics and transformations SHALL come only from
+`KmmConfig` resources (see `replication/kmm-configurator`), and the operator SHALL NOT overwrite the KMM config map
+from the Helm Mirror Maker parameters on reconcile.
+
+#### Scenario: topicsToReplicate is used when the configurator is off
+
+- **WHEN** `operator.kmmConfiguratorEnabled` is `false` and `mirrorMaker.topicsToReplicate` names a topic
+- **THEN** that topic list is written into the KMM configuration
+
+#### Scenario: topicsToReplicate is ignored when the configurator is on
+
+- **WHEN** `operator.kmmConfiguratorEnabled` is `true` and `mirrorMaker.topicsToReplicate` is also set
+- **THEN** the KMM configuration does not take its topic list from `topicsToReplicate`; only `KmmConfig` resources
+  add topics
+
 ### Requirement: Streaming to an external Kafka
 
 A cluster entry of `mirrorMaker.clusters` MAY name a Kafka cluster that this installation does not manage, so that
 data produced here can be streamed to a consumer's own Kafka. With KMM installed next to the source cluster,
 `mirrorMaker.regionName` naming the external cluster and `mirrorMaker.replicationFlowEnabled: true`, the
-configuration SHALL define a single flow from the local cluster to the external one, carrying the topics of
-`mirrorMaker.topicsToReplicate` or those the KMM configurator selects, and no others. Each side SHALL be reached
+configuration SHALL define a single flow from the local cluster to the external one, carrying only the topics
+selected by `Topic selection source`, and no others. Each side SHALL be reached
 with the credentials and TLS settings of its own cluster entry (see `Cluster connections`). The external cluster
 SHALL need no component of this installation, and it is unrelated to the `global.externalKafka` parameters of
 `connectivity/external-kafka`, which replace the Kafka that the supplementary services work with.

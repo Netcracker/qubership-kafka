@@ -12,7 +12,9 @@ transformations to the Kafka Mirror Maker configuration declaratively with the `
 ### Requirement: KmmConfig processing scope
 
 The operator SHALL process `KmmConfig` resources only when `operator.kmmConfiguratorEnabled` is `true` and Mirror Maker is installed, in the namespaces it watches. Only changes of the resource spec SHALL
-trigger processing; status updates SHALL NOT.
+trigger processing; status updates SHALL NOT. When the configurator is enabled, it is the sole source of topics and
+transformations for Mirror Maker: `mirrorMaker.topicsToReplicate` and `mirrorMaker.transformation` SHALL be ignored
+(see `replication/mirror-maker` `Topic selection source`).
 
 #### Scenario: KmmConfig is ignored when the configurator is disabled
 
@@ -23,6 +25,11 @@ trigger processing; status updates SHALL NOT.
 
 - **WHEN** only the status of a processed `KmmConfig` changes
 - **THEN** the KMM config map does not change and Mirror Maker is not restarted
+
+#### Scenario: Helm topic list does not apply alongside KmmConfig
+
+- **WHEN** `operator.kmmConfiguratorEnabled` is `true` and `mirrorMaker.topicsToReplicate` is set
+- **THEN** only `KmmConfig` resources change the flow topic lists; `topicsToReplicate` does not
 
 ### Requirement: Source and target datacenters
 
