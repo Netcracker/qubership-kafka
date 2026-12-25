@@ -15,7 +15,7 @@ Library  Collections
 Library  String
 Resource  ../../shared/keywords.robot
 Library  ../../shared/lib/KafkaUserLibrary.py  namespace=%{KAFKA_OS_PROJECT}
-...                                            bootstrap_servers=%{KAFKA_USER_BOOTSTRAP_SERVERS=}
+...                                            bootstrap_servers=%{KAFKA_BOOTSTRAP_SERVERS=}
 Suite Setup  Setup Configuration
 Test Setup  Prepare
 

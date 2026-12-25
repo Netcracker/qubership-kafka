@@ -35,6 +35,7 @@ class KafkaUserLibrary(object):
             'kind': 'KafkaUser',
             'metadata': {
                 'namespace': self.namespace,
+                'annotations': {}
             },
         }
         self.bootstrap_servers = bootstrap_servers

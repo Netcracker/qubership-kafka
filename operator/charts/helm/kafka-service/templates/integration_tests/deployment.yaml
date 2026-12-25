@@ -78,9 +78,7 @@ spec:
             - name: EXTERNAL_KAFKA
             {{- end }}
             - name: KAFKA_BOOTSTRAP_SERVERS
-              {{- if .Values.global.externalKafka.enabled }}
-              value: {{ include "kafka-service.bootstrapServers" . }}
-              {{- end }}
+              value: {{ include "kafka-service.kafkaUserBootstrapServers" . }}
             - name: KAFKA_HOST
               value: {{ include "integrationTests.kafkaHost" . }}
             - name: KAFKA_API_GROUP
@@ -94,11 +92,7 @@ spec:
             - name: KAFKA_DISABLE_SECURITY
               value: {{ default false .Values.global.secrets.kafka.disableSecurity | quote }}
             - name: KAFKA_USER_CONFIGURATOR_ENABLED
-              value: {{ .Values.operator.kafkaUserConfigurator.enabled | default false | quote }}
-            {{- if .Values.operator.kafkaUserConfigurator.enabled }}
-            - name: KAFKA_USER_BOOTSTRAP_SERVERS
-              value: {{ include "kafka-service.kafkaUserBootstrapServers" . | quote }}
-            {{- end }}
+              value: {{ .Values.operator.kafkaUserConfigurator.enabled | quote }}
             - name: KAFKA_PV_NAMES
               value: {{ .Values.integrationTests.kafkaPvNames }}
             - name: KAFKA_VOLUME_SIZE
