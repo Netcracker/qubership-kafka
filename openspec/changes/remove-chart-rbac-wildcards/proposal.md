@@ -42,7 +42,7 @@ their own Role by following the updated guide.
 
 ### New Capabilities
 
-- `kafka/chart-rbac`: the RBAC that the `kafka` and `kafka-service` Helm charts render for runtime and hook service
+- `security/chart-rbac`: the RBAC that the `kafka` and `kafka-service` Helm charts render for runtime and hook service
   accounts. It must be least-privilege, with no wildcards, and must match the documented permissions.
 
 ### Modified Capabilities
