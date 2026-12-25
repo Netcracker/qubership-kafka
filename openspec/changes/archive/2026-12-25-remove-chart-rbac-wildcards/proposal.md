@@ -26,7 +26,7 @@ also spreads to the people who install the charts.
   `kafka-service` already lists explicit resources and verbs.
 - The other runtime roles (integration tests, Mirror Maker, KMM, AKHQ, KafkaUser and node ClusterRoles) already have
   no wildcards and do not change.
-- `docs/public/installation.md`, [Deployment Permissions](../../../docs/public/installation.md#deployment-permissions):
+- `docs/public/installation.md`, [Deployment Permissions](../../../../docs/public/installation.md#deployment-permissions):
   replace `resources: "*"` in the deployment-user `Role` with the explicit CR resources the charts create and grant.
   In that section and in the pre-deployment ClusterRole examples, list `netcracker.com` (the `operator.apiGroup`
   default) in `apiGroups`, replacing the `qubership.com` entries. Make every existing RBAC snippet in the guide match
