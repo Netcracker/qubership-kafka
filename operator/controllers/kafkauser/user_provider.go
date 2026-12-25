@@ -15,13 +15,15 @@
 package kafkauser
 
 import (
+	"crypto/rand"
 	"fmt"
+	"net/url"
+	"strings"
+
 	"github.com/IBM/sarama"
 	"github.com/go-logr/logr"
 	"github.com/sethvargo/go-password/password"
 	corev1 "k8s.io/api/core/v1"
-	"net/url"
-	"strings"
 )
 
 const (
@@ -70,12 +72,17 @@ func (up *UserProvider) upsertKafkaUser(username string, password string, authen
 	default:
 		return fmt.Errorf("unsupported SCRAM authntication type: %s", authenticationType)
 	}
+	salt := make([]byte, 25)
+	if _, err := rand.Read(salt); err != nil {
+		panic(err)
+	}
 	_, err := up.kafkaClient.UpsertUserScramCredentials([]sarama.AlterUserScramCredentialsUpsert{
 		{
 			Name:       username,
 			Mechanism:  mechanism,
 			Iterations: 8192,
 			Password:   []byte(password),
+			Salt:       salt,
 		},
 	})
 	return err
