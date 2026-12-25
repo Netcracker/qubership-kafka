@@ -8,7 +8,7 @@ Keeps a kafka-service Helm upgrade from proceeding while the backup-daemon volum
 
 ### Requirement: Helm upgrade fails on a stale backup-daemon resize annotation
 
-When backup daemon is installed, rendering the kafka-service chart MUST fail if PVC `data-<kafka-name>-backup-daemon` has annotation `pvc-changed-by-job-from` and its storage request string is not equal to `backupDaemon.storage` (default `1Gi`). The failure MUST abort the release before resources are applied.
+When backup daemon is installed, rendering the kafka-service chart MUST fail if PVC `data-<kafka-name>-backup-daemon` has annotation `pvc-changed-by-job-from` and its storage request is not equal to `backupDaemon.storage` (default `1Gi`). The failure MUST abort the release before resources are applied.
 
 #### Scenario: Storage parameter still differs from the PVC
 

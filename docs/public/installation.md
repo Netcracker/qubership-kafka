@@ -1967,7 +1967,7 @@ You can use the following tags:
 | backupDaemon.tls.secretName                                   | string  | no        | {name}-backup-daemon-tls-secret, where `{name}` is the value of `global.name` | The secret that contains SSL certificates. It is required if ssl.enabled parameter is set to `true`.                                                                                                                                                                                                                                                                                                                                                          |
 | backupDaemon.tls.subjectAlternativeName.additionalDnsNames    | list    | no        | []                                                                            | The list of additional DNS names to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka DRD for external clients is enabled, DNS names from externalHostNames parameter must be specified in here .                                                                                                                                                                                                                       |
 | backupDaemon.tls.subjectAlternativeName.additionalIpAddresses | list    | no        | []                                                                            | The list of additional IP addresses to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka DRD for external clients is enabled, IP addresses from externalHostNames parameter must be specified in here.                                                                                                                                                                                                                  |
-| backupDaemon.storage                                          | string  | no        | 1Gi                                                                           | Parameter should be set to the disk size of the attached volume.                                                                                                                                                                                                                                                                                                                                                                                              |
+| backupDaemon.storage                                          | string  | no        | 1Gi                                                                           | The disk size of the attached volume in Gi.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | backupDaemon.storageClass                                     | string  | yes       | "null"                                                                        | The class of storage which defaults to null. The Kubernetes cluster picks the default.                                                                                                                                                                                                                                                                                                                                                                        |
 | backupDaemon.persistentVolume                                 | string  | yes       | "null"                                                                        | The predefined Persistent Volume for the Kafka Backup Daemon. If `backupDaemon.storageClass` and `backupDaemon.persistentVolume` parameters are not specified the Kafka Backup Daemon is deployed with `emptyDir`.                                                                                                                                                                                                                                            |
 | backupDaemon.username                                         | string  | no        | ""                                                                            | The username of the Kafka Backup Daemon API user. This parameter enables Kafka Backup Daemon authentication. If the parameter value is empty, Kafka Backup Daemon is deployed with disabled authentication. The password for this user is `backupDaemon.password`.                                                                                                                                                                                            |
@@ -2283,6 +2283,12 @@ check `Release Notes` and `Breaking Changes` sections for `0.2.0` and `0.3.0` ve
 
 **Important**: You must migrate Kafka to Kraft mode before upgrading to 4.x versions, please refer to our migration [guide](kraft-migration.md)
 
+## PVC Resize Guard
+
+This release adds the `pvc-changed-by-job-from` annotation check for PVCs changed by the PVC resize job. Deploy the Kafka operator and the `kafka-service` Helm chart together.
+
+Clusters whose PVCs do not have the `pvc-changed-by-job-from` annotation are unchanged: clean installs, regular updates, and regular volume expansion work as before. After a rollback, PVCs that already lost the annotation stay without it.
+
 ## Scale-In Cluster
 
 Kafka does not support reducing the number of nodes without additional manipulations to move data replicas from nodes being removed,
@@ -2295,6 +2301,49 @@ In case it happened and data was lost, please refer to
 
 Kafka supports rolling upgrade feature with near-zero downtime.
 It can be enabled with `kafka.rollingUpdate: true`, by default it is enabled.
+
+## PVC Resize
+
+The storage size of Kafka broker PVCs, the KRaft migration-controller PVC, and the Backup Daemon PVC can be changed without
+losing data. Perform all three steps of the procedure:
+
+1. Run the PVC resize job for the namespace. It replaces each matched PVC with a new PVC of the same name and the target
+   size, copies the data from the old volume to the new one, and creates the new PVC with the original name.
+2. Update the deploy parameters to the new size:
+   * `kafka.storage.size` (Kafka CR `spec.storage.size`) for broker PVCs `pvc-<name>-<broker-id>`;
+   * `kafka.migrationController.storage.size` (Kafka CR `spec.migrationController.storage.size`) for `pvc-<name>-kraft-controller`;
+   * `backupDaemon.storage` for the Backup Daemon PVC `data-<name>-backup-daemon`.
+3. Start the rolling update (or the deployment job) with the updated parameters.
+
+After a successful resize, the job sets the `pvc-changed-by-job-from` annotation with the size before the resize on each
+resized PVC. While the annotation is present, the Kafka operator rejects a reconcile if the deploy size differs from the
+actual PVC storage request, and the `kafka-service` Helm chart rejects an upgrade if `backupDaemon.storage` differs from
+the Backup Daemon PVC request. Set the deploy parameters to the same size as the PVC storage request, using Gi notation
+(for example, `2Gi`). The `kafka-service` chart compares `backupDaemon.storage` with the PVC storage request as a string,
+so the notation must match the PVC storage request.
+
+If the deploy size is still the old one, the Kafka operator fails the reconcile with:
+
+```text
+PVC <name> size after resize job is <Y> but deploy parameter is <X>
+```
+
+and the `kafka-service` Helm upgrade fails before applying the release with:
+
+```text
+PVC data-<name>-backup-daemon size after resize job is <Y> but backupDaemon.storage is <X>
+```
+
+To recover, set the deploy parameter to the actual PVC size and redeploy. After the matching PVC update, the Kafka
+operator removes the annotation from the Kafka PVCs, and the Backup Daemon reconciler removes it from the Backup Daemon PVC.
+
+**Note**: The `kafka-service` chart reads the Backup Daemon PVC from the cluster with Helm `lookup` during
+`helm install` / `helm upgrade`. During offline rendering (`helm template`, GitOps renderers without cluster access while
+rendering) the lookup returns nothing and this Helm check is skipped, so verify that `backupDaemon.storage` matches the PVC
+size before such a deployment.
+
+See [Kafka Reconcile Fails After PVC Resize Job](troubleshooting.md#kafka-reconcile-fails-after-pvc-resize-job) and
+[Kafka Service Upgrade Fails After PVC Resize Job](troubleshooting.md#kafka-service-upgrade-fails-after-pvc-resize-job).
 
 ## Secured Kafka Mirror Maker Credentials Migration
 
