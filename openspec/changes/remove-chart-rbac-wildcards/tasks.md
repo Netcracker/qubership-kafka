@@ -21,7 +21,7 @@
 
 - [x] 3.1 Render both charts with `groupMigration.enabled=true` and the `crd-init` conditions enabled. Confirm that
   the `ownerref-migrator` Roles and the `crd-init` ClusterRole keep their `pre-install,pre-upgrade` hook
-  annotations and grant only the explicit rules listed in `specs/kafka/chart-rbac/spec.md`. They must match what
+  annotations and grant only the explicit rules listed in `specs/security/chart-rbac/spec.md`. They must match what
   `ownerref-migrator-job.yaml` (`kubectl get`/`patch`) and the crd-init job use. Record the result in the PR
   description.
 - [x] 3.3 Remove `statefulsets` and `daemonsets` from the `apps` rule in both operator Roles, and `statefulsets` from
