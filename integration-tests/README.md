@@ -12,7 +12,11 @@ For the full local setup (Docker Compose stack, build instructions, and test com
 
 Suites are grouped by OpenSpec domain (see `openspec/config.yaml`): `robot/tests/<domain>/` (suites with their own prerequisites or helpers may sit in a subfolder). Shared keywords and libraries are in `robot/tests/shared/`.
 
-Tags are set per test case. The table lists each suite's tags, and the `kafka` tag is on most test cases as well. Every test case also carries its domain as a `domain:<domain>` tag (`domain:availability`, `domain:backup`, `domain:configuration`, `domain:lifecycle`, `domain:messaging`, `domain:monitoring`, `domain:replication`, `domain:security`, `domain:topic-management`), so a whole domain can be run with `robot -i domain:<domain>`. Run a subset with `robot -i <tag>`.
+Tags are set per test case. The table lists each suite's tags, and the `kafka` tag is on most test cases as well.
+Every test case also carries its domain as a `domain:<domain>` tag (`domain:availability`, `domain:backup`,
+`domain:configuration`, `domain:lifecycle`, `domain:messaging`, `domain:monitoring`, `domain:replication`,
+`domain:security`, `domain:topic-management`), so a whole domain can be run with `robot -i domain:<domain>`.
+Run a subset with `robot -i <tag>`.
 
 | Suite | Tags | What it covers | Runs when |
 | --- | --- | --- | --- |
@@ -31,7 +35,12 @@ Tags are set per test case. The table lists each suite's tags, and the `kafka` t
 | `security/password_change/password_change.robot` | `kafka_password_change` | Client password change | `OS_URL` is set, `EXTERNAL_KAFKA` is not defined, Kafka is managed by the operator, and `KAFKA_DISABLE_SECURITY` is not `true` |
 | `topic-management/rebalance_topic/rebalance_topic.robot` | `rebalance` | Rebalance a topic's replicas | `EXTERNAL_KAFKA` is not defined. At run time the test passes without running if the cluster has fewer than 3 brokers |
 
-Each folder with a `tags_exclusion.py` defines which tags are excluded when prerequisites are missing. For example, `acl` and `acl_backup` are excluded without identity provider settings, `domain:backup` without `BACKUP_DAEMON_HOST`/`BACKUP_DAEMON_PORT`, `unauthorized_access` without backup daemon credentials, `backup_v2` unless `S3_ENABLED=true`, and `acl`, `acl_backup`, `prometheus`, `kafka_ha`, `native_config`, `kafka_password_change`, and `rebalance` are excluded when `EXTERNAL_KAFKA` is set. Check the `tags_exclusion.py` in the suite's folder for the exact conditions.
+Each folder with a `tags_exclusion.py` defines which tags are excluded when prerequisites are missing.
+For example, `acl` and `acl_backup` are excluded without identity provider settings, `domain:backup` without
+`BACKUP_DAEMON_HOST`/`BACKUP_DAEMON_PORT`, `unauthorized_access` without backup daemon credentials,
+`backup_v2` unless `S3_ENABLED=true`, and `acl`, `acl_backup`, `prometheus`, `kafka_ha`, `native_config`,
+`kafka_password_change`, and `rebalance` are excluded when `EXTERNAL_KAFKA` is set.
+Check the `tags_exclusion.py` in the suite's folder for the exact conditions.
 
 # Library Unit Tests
 
