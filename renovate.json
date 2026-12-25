@@ -5,6 +5,9 @@
     "config:best-practices",
     "schedule:weekly"
   ],
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
   "packageRules": [
     {
       "description": "Update Go version everywhere at once: build image, go.mod and GitHub Actions workflows",
@@ -22,6 +25,11 @@
         "actions/go-versions",
         "actions/setup-go"
       ]
+    },
+    {
+      "description": ["Automerge non-major updates after all checks pass; major updates still need a manual review"],
+      "matchUpdateTypes": ["patch", "pin", "digest", "pinDigest"],
+      "automerge": true
     }
   ],
   "customManagers": [

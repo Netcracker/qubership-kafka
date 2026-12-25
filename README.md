@@ -13,6 +13,7 @@ The following topics are covered in this chapter:
     * [How to troubleshoot](#how-to-troubleshoot)
   * [Evergreen strategy](#evergreen-strategy)
   * [Useful links](#useful-links)
+  * [AI Agents Information](#ai-agents-information)
 <!-- TOC -->
 
 # Kafka Service

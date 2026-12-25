@@ -29,8 +29,7 @@ spec:
       {{- toYaml . | nindent 6 -}}
   {{- end }}
     defaultLabels:
-      {{- include "kafka-services.defaultLabels" . | nindent 6 }}
-      app.kubernetes.io/managed-by: operator
+      {{- mergeOverwrite (include "kafka-services.defaultLabels" . | fromYaml) (dict "app.kubernetes.io/managed-by" "operator") | toYaml | nindent 6 }}
       app.kubernetes.io/managed-by-operator: {{ template "kafka.name" . }}-service-operator
     kafkaSaslMechanism: {{ template "kafka-service.saslMechanism" . }}
     kafkaSsl:
