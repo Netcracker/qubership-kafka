@@ -1,0 +1,69 @@
+# Spec Delta
+
+## Purpose
+
+A broker's log directory is the only copy of the partitions it leads, so it has to survive pod restarts, and it
+has to be able to grow when retention or throughput increases without recreating the cluster. Each Kafka broker
+therefore keeps its data on its own persistent volume claim. The operator creates the claims from the `kafka.storage` parameters and grows them when the size is
+increased.
+
+The guard that stops a rollout while an external resize job has already changed a claim is specified separately in
+`storage/pvc-resize`.
+
+## ADDED Requirements
+
+### Requirement: Broker volume claims
+
+For each broker N, the operator SHALL create a `ReadWriteOnce` claim `pvc-<name>-<N>` requesting
+`kafka.storage.size` and carrying the annotations in `kafka.pvc.annotations`. The claim's volume
+SHALL be selected by the first of these rules that applies:
+
+1. when `kafka.storage.volumes` lists volumes, the claim binds to the N-th listed volume;
+2. otherwise, when `kafka.storage.labels` lists labels, the claim selects a volume by the N-th `key=value`;
+3. otherwise the claim is provisioned dynamically from `kafka.storage.className`.
+
+A single class name in `kafka.storage.className` SHALL apply to every broker; a list of class names SHALL give one
+per broker and its length SHALL equal the number of volumes.
+
+#### Scenario: Dynamic claims from a storage class
+
+- **WHEN** Kafka with three brokers is installed with one class name and no volumes
+- **THEN** claims `pvc-<name>-1` to `pvc-<name>-3` are created with that class and the requested size, and each
+  broker mounts its own claim
+
+### Requirement: Broker placement by node
+
+When `kafka.storage.nodes` is set, broker N SHALL be scheduled only on the node with host name equal to the N-th
+entry, so that it stays with node-local volumes.
+
+#### Scenario: Broker pinned to its node
+
+- **WHEN** `kafka.storage.nodes` lists one node per broker
+- **THEN** each broker pod runs on the node at its position
+
+### Requirement: Volume expansion
+
+When `kafka.storage.size` is raised above a claim's current capacity, the operator SHALL update the claim request
+during the broker rollout. When the storage reports that the file system resize waits for the pod, the operator
+SHALL scale the broker deployment to zero and back, retrying with growing delays for up to 10 minutes, and SHALL
+wait for the broker to be ready before continuing with the next broker.
+
+#### Scenario: Size increase grows broker volumes
+
+- **WHEN** `kafka.storage.size` is increased on a storage class that allows expansion
+- **THEN** each broker claim reaches the new capacity and every broker is ready again, one at a time
+
+#### Scenario: Storage class without expansion leaves the broker unchanged
+
+- **WHEN** `kafka.storage.size` is increased on a storage class that does not allow expansion
+- **THEN** the claim keeps its capacity and the broker keeps running on its existing volume
+
+### Requirement: Volume shrinking has no effect
+
+Kubernetes claims cannot be shrunk, so lowering `kafka.storage.size` below a claim's current capacity SHALL leave
+the claim's capacity and the broker's data unchanged.
+
+#### Scenario: Smaller size does not shrink the claim
+
+- **WHEN** `kafka.storage.size` is lowered below the current capacity of the broker claims
+- **THEN** the claims keep their capacity and the brokers keep their data
