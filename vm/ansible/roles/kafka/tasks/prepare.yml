@@ -1,0 +1,35 @@
+---
+- name: Resolve a cached or registry image
+  ansible.builtin.shell: |
+    set -eu
+    image="{{ broker_image }}"
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" >&2
+    docker image inspect --format '{{ '{{.Id}}' }}' "$image"
+  changed_when: false
+  register: image_id
+
+- name: Reject mixed builds
+  ansible.builtin.assert:
+    that: image_id.stdout == hostvars.broker1.image_id.stdout
+
+- name: Create the private Compose directory
+  ansible.builtin.file:
+    path: "{{ work }}"
+    state: directory
+    mode: "0700"
+
+- name: Persist the host mapping before startup
+  ansible.builtin.copy:
+    dest: "{{ work }}/identity"
+    content: |
+      {{ cluster_id }}
+      {{ voters }} {{ node }} {{ data_dir }}
+    mode: "0600"
+
+- name: Stage and validate the project
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ work }}/candidate.yaml"
+    mode: "0600"
+    validate: docker compose -p qubership-kafka -f %s config --quiet
+  no_log: true

@@ -1,0 +1,24 @@
+---
+- name: Require upgrade for changes to an installed project
+  ansible.builtin.shell: |
+    set -eu
+    if test -f compose.yaml; then
+      cmp -s compose.yaml candidate.yaml
+      current=$(docker compose ps -aq kafka)
+      if test -n "$current"; then
+        test "$(docker inspect -f '{{ '{{.Image}}' }}' "$current")" = "{{ image_id.stdout }}"
+      fi
+    fi
+  args:
+    chdir: "{{ work }}"
+  changed_when: false
+
+- name: Start all first-time nodes before waiting for quorum
+  ansible.builtin.shell: |
+    set -eu
+    cp -p candidate.yaml compose.yaml
+    docker compose up -d --pull never kafka
+  args:
+    chdir: "{{ work }}"
+  register: start
+  changed_when: "'Started' in start.stderr"

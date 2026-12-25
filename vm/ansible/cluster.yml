@@ -1,0 +1,50 @@
+---
+- name: Check all brokers and stage the deployment
+  hosts: brokers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  roles:
+    - kafka
+
+- name: Roll an explicitly requested image change
+  hosts: brokers
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - name: Check, replace and wait for one broker
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: upgrade
+      when: op == 'upgrade'
+
+- name: Verify the whole cluster
+  hosts: brokers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - name: Verify authenticated Kafka and metrics
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: health
+
+    - name: Record successful initialization
+      ansible.builtin.copy:
+        dest: "{{ work }}/initialized"
+        content: "{{ cluster_id }}"
+        mode: "0600"
+      when: op == 'install'
+
+- name: Reconcile auxiliary services across the VM pool
+  hosts: all
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - name: Manage optional cluster services after Kafka is ready
+      ansible.builtin.include_role:
+        name: services
+      when: auxiliary | length > 0

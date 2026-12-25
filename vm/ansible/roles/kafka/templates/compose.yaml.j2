@@ -1,0 +1,51 @@
+services:
+  kafka:
+    image: "{{ broker_image }}"
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "true > /dev/tcp/{{ ansible_host }}/9092 && curl -fsS -o /dev/null http://127.0.0.1:8080/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    network_mode: host
+    restart: "no"
+    stop_grace_period: 90s
+    read_only: true
+    mem_limit: 2048m
+    cpus: 1.5
+    tmpfs:
+      - /tmp
+      - /opt/kafka/logs
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+    volumes:
+      - type: bind
+        source: "{{ data_dir }}"
+        target: /var/opt/kafka/data
+        bind:
+          create_host_path: false
+    environment:
+      BROKER_ID: "{{ node }}"
+      HOST_NAME: "{{ ansible_host }}"
+      BROKER_HOST_NAME: "{{ ansible_host }}"
+      KRAFT_ENABLED: "true"
+      KRAFT_CLUSTER_ID: "{{ cluster_id }}"
+      PROCESS_ROLES: broker,controller
+      VOTERS: "{{ voters }}"
+      CONF_KAFKA_CONTROLLER_QUORUM_BOOTSTRAP_SERVERS: "{{ controllers }}"
+      HEAP_OPTS: "-Xms{{ heap }}m -Xmx{{ heap }}m"
+      REPLICATION_FACTOR: "3"
+      CONF_KAFKA_MIN_INSYNC_REPLICAS: "2"
+      CONF_KAFKA_LOG_RETENTION_HOURS: "6"
+      CONF_KAFKA_LOG_RETENTION_BYTES: "67108864"
+      CONF_KAFKA_LOG_SEGMENT_BYTES: "16777216"
+      CONF_KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      ENABLE_SSL: "false"
+      DISABLE_SECURITY: "false"
+      ENABLE_AUTHORIZATION: "true"
+      ADMIN_USERNAME: "{{ auth.adminUsername }}"
+      ADMIN_PASSWORD: "{{ auth.adminPassword }}"
+      CLIENT_USERNAME: "{{ auth.clientUsername }}"
+      CLIENT_PASSWORD: "{{ auth.clientPassword }}"

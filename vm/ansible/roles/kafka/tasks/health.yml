@@ -1,0 +1,36 @@
+---
+- name: Require local metrics, quorum and fully replicated partitions
+  ansible.builtin.shell: |
+    set -eu
+    container=$(docker compose ps -q kafka)
+    status=$(docker inspect -f '{{ '{{if .State.Health}}{{.State.Health.Status}}{{else}}legacy{{end}}' }}' "$container")
+    test "$status" = healthy || test "$status" = legacy
+    curl -fsS --max-time 10 http://127.0.0.1:8080/metrics >/dev/null
+    docker compose exec -T kafka bash -ec '
+      opts=(--bootstrap-server {{ ansible_host }}:9092 --command-config bin/adminclient.properties)
+      status=$(bin/kafka-metadata-quorum.sh "${opts[@]}" describe --status)
+      echo "$status"
+      grep -Eq "^LeaderId:[[:space:]]+[123]$" <<< "$status"
+      grep -Eq "^MaxFollowerLag:[[:space:]]+0$" <<< "$status"
+      brokers=$(bin/kafka-broker-api-versions.sh "${opts[@]}")
+      test "$(grep -c "(id:" <<< "$brokers")" -eq 3
+      partitions=$(bin/kafka-topics.sh "${opts[@]}" --describe --under-replicated-partitions)
+      test -z "$partitions"
+      if [[ "{{ op }}" == upgrade ]]; then
+        moves=$(bin/kafka-reassign-partitions.sh "${opts[@]}" --list)
+        grep -Fqx "No partition reassignments found." <<< "$moves"
+        topics=$(bin/kafka-topics.sh "${opts[@]}" --describe)
+        while read -r line; do
+          [[ "$line" == *PartitionCount:* ]] || continue
+          [[ "$line" =~ ReplicationFactor:[[:space:]]+3[[:space:]] ]] || exit 1
+          [[ "$line" != *min.insync.replicas=* || "$line" =~ min.insync.replicas=[12](,|$) ]] || exit 1
+        done <<< "$topics"
+      fi
+    '
+  args:
+    chdir: "{{ work }}"
+  register: health
+  changed_when: false
+  until: health.rc == 0
+  retries: 12
+  delay: 5

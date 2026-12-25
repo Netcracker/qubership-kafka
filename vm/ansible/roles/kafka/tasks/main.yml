@@ -1,0 +1,52 @@
+---
+- name: Check Docker, directory, identity and available storage
+  ansible.builtin.shell: |
+    set -eu
+    docker compose version >/dev/null
+    d="{{ data_dir }}"
+    test -d "$d" && test ! -L "$d" || exit 1
+    sudo -u '#1000' test -w "$d"
+    test "$(df -Pk "$d" | awk 'END {print $4}')" -gt 3145728
+    if test -f "{{ work }}/identity"; then
+      tail -n +2 "{{ work }}/identity" | grep -Fxq "{{ voters }} {{ node }} $d"
+      head -1 "{{ work }}/identity"
+    else
+      test "{{ op }}" = install
+      test ! -e "{{ work }}/compose.yaml"
+      test ! -e "$d/{{ node }}"
+      test -z "$(ss -H -lnt '( sport = :9092 or sport = :9093 or sport = :9096 or sport = :8080 )')"
+    fi
+  changed_when: false
+  register: identity
+
+- name: Require matching cluster IDs
+  ansible.builtin.assert:
+    that:
+      - identity.stdout == hostvars.broker1.identity.stdout
+      - identity.stdout == '' or identity.stdout is match('^[a-zA-Z0-9_-]{22}$')
+
+- name: Use the persisted cluster ID on all retries
+  ansible.builtin.set_fact:
+    cluster_id: "{{ identity.stdout or candidate_id }}"
+
+- name: Protect existing storage against a missing mount or incorrect node
+  ansible.builtin.shell: |
+    set -eu
+    meta="{{ data_dir }}/{{ node }}/meta.properties"
+    if test -f "$meta"; then
+      grep -Fxq 'cluster.id={{ cluster_id }}' "$meta"
+      grep -Fxq 'node.id={{ node }}' "$meta"
+    else
+      test "{{ op }}" = install
+      test ! -f "{{ work }}/initialized"
+      test ! -e "{{ data_dir }}/{{ node }}"
+    fi
+  changed_when: false
+
+- name: Prepare all brokers before changing running containers
+  ansible.builtin.import_tasks: prepare.yml
+  when: op in ['install', 'upgrade']
+
+- name: Bootstrap the cluster
+  ansible.builtin.import_tasks: install.yml
+  when: op == 'install'

@@ -1,0 +1,8 @@
+*
+!deploy.py
+!ansible/cluster.yml
+!ansible/roles/kafka/tasks/*.yml
+!ansible/roles/kafka/templates/*.j2
+!ansible/roles/services/tasks/*.yml
+!ansible/roles/services/templates/*.j2
+!ansible/roles/services/files/telegraf.conf

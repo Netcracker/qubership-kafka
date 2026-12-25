@@ -1,0 +1,64 @@
+name: qubership-kafka-services
+services:
+{% if 'akhq' in auxiliary.targets %}
+  akhq:
+    image: "{{ auxiliary.images.akhq }}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    ports:
+      - "8081:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    cpus: 1.0
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+    environment:
+      KAFKA_SERVICE_NAME: kafka
+      BOOTSTRAP_SERVERS: "{{ auxiliary.bootstrap }}"
+      KAFKA_AUTH_USERNAME: "{{ auth.clientUsername }}"
+      KAFKA_AUTH_PASSWORD: "{{ auth.clientPassword }}"
+      KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+      KAFKA_ENABLE_SSL: "false"
+      ENABLE_ACCESS_LOG: "false"
+      AKHQ_DEFAULT_USER: "{{ auxiliary.username }}"
+      AKHQ_DEFAULT_PASSWORD: "{{ auxiliary.password }}"
+{% endif %}
+{% if 'monitoring' in auxiliary.targets %}
+  monitoring:
+    image: "{{ auxiliary.images.monitoring }}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8096/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    labels:
+      qubership.telegraf-config: "{{ collector.checksum }}"
+    ports:
+      - "8096:8096"
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    cpus: 0.5
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+    environment:
+      KAFKA_SERVICE_NAME: kafka
+      KAFKA_TOTAL_BROKERS_COUNT: "3"
+      KAFKA_ADDRESSES: "{{ auxiliary.bootstrap }}"
+      PROMETHEUS_ADDRESSES: "{{ auxiliary.exporters }}"
+      KAFKA_USER: "{{ auth.clientUsername }}"
+      KAFKA_PASSWORD: "{{ auth.clientPassword }}"
+      KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+      KAFKA_ENABLE_SSL: "false"
+      KAFKA_MONITORING_INTERVAL: 15s
+      KAFKA_EXEC_PLUGIN_TIMEOUT: 10s
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+{% endif %}

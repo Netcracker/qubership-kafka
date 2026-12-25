@@ -1,0 +1,99 @@
+---
+- name: Select local components
+  ansible.builtin.set_fact:
+    local_components: "{{ auxiliary.targets | dict2items | selectattr('value', 'equalto', ansible_host) | map(attribute='key') | list }}"
+
+- name: Prepare the service project on all VMs
+  when: op != 'verify'
+  block:
+    - name: Prepare service-only hosts
+      ansible.builtin.file:
+        path: "{{ work }}"
+        state: directory
+        mode: "0700"
+
+    - name: Pull missing images on their destination before switching hosts
+      ansible.builtin.shell: |
+        set -eu
+        image="{{ auxiliary.images[item] }}"
+        docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+      loop: "{{ local_components }}"
+      changed_when: false
+
+    - name: Configure collection of Kafka cluster metrics
+      ansible.builtin.copy:
+        src: telegraf.conf
+        dest: "{{ work }}/telegraf.conf"
+        mode: "0644"
+      register: collector
+      when: "'monitoring' in auxiliary.targets"
+
+    - name: Render the separate service project
+      ansible.builtin.template:
+        src: services.yaml.j2
+        dest: "{{ work }}/services.yaml"
+        mode: "0600"
+        validate: docker compose -p qubership-kafka-services -f %s config --quiet
+      no_log: true
+      when: auxiliary.targets | length > 0
+      diff: false
+
+    - name: Stop displaced or disabled components before starting replacements
+      ansible.builtin.shell: |
+        set -eu
+        ids=$(docker ps -q --filter label=com.docker.compose.project=qubership-kafka-services \
+          --filter label=com.docker.compose.service={{ item }})
+        if [ -n "$ids" ]; then docker stop $ids; fi
+      loop: "{{ ['akhq', 'monitoring'] | difference(local_components) }}"
+      register: stopped
+      changed_when: stopped.stdout != ''
+
+    - name: Remove the old project when both components are disabled
+      ansible.builtin.file:
+        path: "{{ work }}/services.yaml"
+        state: absent
+      when: auxiliary.targets | length == 0
+
+    - name: Start only the selected components
+      ansible.builtin.command: "docker compose -f services.yaml up -d --pull never {{ local_components | join(' ') }}"
+      args:
+        chdir: "{{ work }}"
+      when: local_components | length > 0
+      register: started
+      changed_when: "'Started' in started.stderr"
+
+- name: Check the running services on each VM including removed components
+  ansible.builtin.command:
+    argv:
+      - docker
+      - ps
+      - --filter
+      - label=com.docker.compose.project=qubership-kafka-services
+      - --format
+      - '{{ ''{{.Label "com.docker.compose.service"}}'' }}'
+  register: running
+  changed_when: false
+  failed_when: running.rc != 0 or (running.stdout_lines | sort) != (local_components | sort)
+
+- name: Check AKHQ UI
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8081/
+    use_proxy: false
+  register: ui
+  until: ui.status == 200
+  retries: 24
+  delay: 5
+  when: "'akhq' in local_components"
+
+- name: Require metrics for all three brokers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8096/metrics
+    return_content: true
+    use_proxy: false
+  register: collected
+  until: >-
+    collected.status == 200 and
+    collected.content is search('(?m)^kafka_cluster_size(\{.*\})? 3(\.0+)?$')
+  retries: 12
+  delay: 5
+  when: "'monitoring' in local_components"

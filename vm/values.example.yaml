@@ -1,0 +1,33 @@
+vm:
+  hosts: [k1.lab.example, k2.lab.example, k3.lab.example]
+  user: ubuntu
+global:
+  secrets:
+    kafka:
+      adminUsername: poc-admin
+      adminPassword: changeMeAdmin
+      clientUsername: poc-client
+      clientPassword: changeMeClient
+    akhq:
+      defaultUsername: poc-admin
+      defaultPassword: changeThisPassword
+kafka:
+  replicas: 3
+  # hosts: [k1.lab.example, k2.lab.example, k3.lab.example]
+  dockerImage: ghcr.io/netcracker/qubership-docker-kafka-4:main
+  heapSize: 768
+  storage:
+    path: /var/opt/kafka
+    # nodes:
+    #   k2.lab.example: /mnt/kafka
+
+# Omit both sections for Kafka only. Each defaults to the first VM.
+akhq:
+  install: true
+  host: k2.lab.example
+  dockerImage: ghcr.io/netcracker/qubership-docker-akhq:main
+
+monitoring:
+  install: true
+  host: k2.lab.example
+  dockerImage: ghcr.io/netcracker/qubership-kafka-monitoring:main

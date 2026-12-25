@@ -1,0 +1,28 @@
+---
+- name: Check before stopping a broker
+  ansible.builtin.include_tasks: health.yml
+
+- name: Apply only image changes and retain previous definition
+  ansible.builtin.shell: |
+    set -eu
+    # Permit the one-time addition of the built-in healthcheck on older labs.
+    ignore=(-e '/^    image:/d')
+    if ! grep -q '^    healthcheck:' compose.yaml; then
+      ignore+=(-e '/^    healthcheck:/,/^      start_period:/d')
+    fi
+    cmp -s <(sed "${ignore[@]}" compose.yaml) <(sed "${ignore[@]}" candidate.yaml)
+    if ! cmp -s compose.yaml candidate.yaml; then
+      cp -p compose.yaml previous.yaml
+      cp -p candidate.yaml compose.yaml
+    fi
+    docker compose up -d --pull never kafka
+    current=$(docker compose ps -q kafka)
+    test "$(docker inspect -f '{{ '{{.Image}}' }}' "$current")" = "{{ image_id.stdout }}"
+  args:
+    chdir: "{{ work }}"
+    executable: /bin/bash
+  register: roll
+  changed_when: "'Started' in roll.stderr"
+
+- name: Wait for recovery
+  ansible.builtin.include_tasks: health.yml
