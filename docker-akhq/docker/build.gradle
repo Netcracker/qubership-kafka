@@ -196,7 +196,7 @@ dependencies {
     implementation ("software.amazon.glue:schema-registry-serde:1.1.24")
 
 
-    implementation group: 'io.projectreactor', name: 'reactor-core', version: '3.7.9'
+    implementation group: 'io.projectreactor', name: 'reactor-core', version: '3.8.0'
 
     implementation 'io.jsonwebtoken:jjwt-impl:0.12.6'
     implementation 'commons-beanutils:commons-beanutils:1.11.0'
