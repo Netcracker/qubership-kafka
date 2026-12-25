@@ -1,0 +1,25 @@
+name: Kafka VM installer checks
+on:
+  pull_request:
+    paths: ['vm/**', '.github/workflows/vm-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8  # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Build the runner and check its packaged playbook
+        run: |
+          docker build -t kafka-vm-runner:local vm
+          docker run --rm kafka-vm-runner:local ansible-playbook --syntax-check -i 'broker1,' ansible/cluster.yml
+      - name: Validate placement and templates
+        run: |
+          docker run --rm -v "$PWD/vm/tests:/opt/kafka-vm/tests:ro" \
+            -v "$PWD/vm/values.example.yaml:/opt/kafka-vm/values.example.yaml:ro" \
+            kafka-vm-runner:local python -B -m unittest
