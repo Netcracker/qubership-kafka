@@ -1926,6 +1926,11 @@ You can use the following tags:
         * `acl_read_deny` tag runs `Test Producing And Consuming Data With Deny Type Of ACL` test.
         * `acl_by_ip` tag runs `Test Producing And Consuming Data With Deny Type Of ACL By IP` test.
     * `acl_backup` tag runs `Full Backup And Restore ACL` test.
+    * `kafka_user` tag runs all tests connected to `KafkaUser` custom resource scenarios. These tests are executed only if
+        `operator.kafkaUserConfigurator.enabled` is `true` and Kafka security is enabled:
+        * `kafka_user_connection_properties` tag runs `Create And Delete Kafka User With Connection Properties` test.
+        * `kafka_user_connection_uri` tag runs `Create Kafka User With Connection URI` test.
+        * `kafka_user_without_secret` tag runs `Create Kafka User Without Existing Secret` test.
     * `prometheus` tag runs all tests connected to Prometheus scenarios:
         * `kafka_prometheus_alert` tag runs all tests connected to Kafka and Prometheus scenarios:
             * `kafka_is_degraded_alert` tag runs `Kafka Is Degraded Alert` test.

@@ -16,6 +16,7 @@ For the full local setup (Docker Compose stack, build instructions, and test com
 | `kafka/backup/backup.robot` | `backup` | Full/granular backup, restore, eviction, unauthorized access |
 | `kafka/acl_backup/acl_backup.robot` | `backup` | ACL backup and restore |
 | `kafka/acl/acl_tests.robot` | — | ACL CRUD operations |
+| `kafka/kafka_user/kafka_user.robot` | `kafka_user` | `KafkaUser` CR processing: generated secret, SCRAM user, ACLs, produce/consume with generated credentials (requires Kubernetes and `operator.kafkaUserConfigurator.enabled: true`, skipped in the demo stack) |
 | `kafka/ha/ha_tests.robot` | — | High-availability scenarios |
 
 # Library Unit Tests
