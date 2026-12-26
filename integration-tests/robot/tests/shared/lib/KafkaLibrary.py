@@ -21,8 +21,8 @@ import traceback
 from kafka import KafkaConsumer, KafkaProducer
 from kafka.admin import (NewTopic, NewPartitions, KafkaAdminClient, ACL, ACLFilter, ResourceType,
                          ACLOperation, ACLPermissionType, ResourcePattern, ConfigResource, ConfigResourceType)
-from kafka.sasl.oauth import AbstractTokenProvider
-from kafka.errors import (UnknownTopicOrPartitionError, KafkaConnectionError, NoBrokersAvailable,
+from kafka.net.sasl.oauth import AbstractTokenProvider
+from kafka.errors import (UnknownTopicOrPartitionError, KafkaConnectionError,
                           NodeNotReadyError, NotControllerError, KafkaTimeoutError)
 from robot.api import logger
 from robot.libraries.BuiltIn import BuiltIn
@@ -39,7 +39,6 @@ KAFKA_ENV_CONFIG_PREFIX = 'CONF_KAFKA_'
 # rolling upgrade.
 TRANSIENT_KAFKA_ERRORS = (
     KafkaConnectionError,
-    NoBrokersAvailable,
     NodeNotReadyError,
     NotControllerError,
     KafkaTimeoutError,
@@ -420,7 +419,7 @@ class KafkaLibrary(object):
                 | Get Replication Factor | admin | kafka-topic-tests
         """
         info = self.get_topic_info(admin, topic_name)
-        replicas = info[0]['partitions'][0]['replicas']
+        replicas = info[0]['partitions'][0]['replica_nodes']
         return len(replicas)
 
     def delete_topic(self, admin, topic_name):
@@ -492,7 +491,7 @@ class KafkaLibrary(object):
             | Find Out Leader Broker | {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'}, 'kafka-3': {'BROKER_ID': '3'}} | kafka-topic-tests |
         """
         topic_info = self.get_topic_info(admin, topic_name)
-        leader_broker_id = topic_info[0]['partitions'][0]['leader']
+        leader_broker_id = topic_info[0]['partitions'][0]['leader_id']
         if leader_broker_id:
             for broker in brokers:
                 broker_id = int(brokers.get(broker)['BROKER_ID'])
@@ -607,14 +606,20 @@ class KafkaLibrary(object):
             self.builtin.fail('Failed to delete ACL: {}'.format(e))
 
     def get_topic_configs(self, admin, topic):
-        return admin.describe_configs(config_resources=[ConfigResource(ConfigResourceType.TOPIC, topic)])
+        """Describes the configs of a topic.
+
+        From kafka-python 3.0 describe_configs returns a dict of
+        ``{resource_type: {resource_name: {config_name: config_data}}}`` instead of the
+        list of response objects it used to return.
+        """
+        configs = admin.describe_configs(config_resources=[ConfigResource(ConfigResourceType.TOPIC, topic)])
+        return configs.get('topic', {}).get(topic, {})
 
     def get_value_of_topic_config(self, admin, topic, config_name=None):
         topic_configs = self.get_topic_configs(admin, topic)
-        config_list = topic_configs[0].resources[0][4]
-        for conf in config_list:
-            if config_name in conf:
-                return conf[1]
+        for conf_name, conf in topic_configs.items():
+            if conf_name == config_name:
+                return conf.get('value')
 
     def normalize_environment_variables(self, variables) -> dict:
         """
@@ -644,14 +649,16 @@ class KafkaLibrary(object):
             | Get Broker Properties |
         """
         def _describe(admin):
-            resources = [ConfigResource(ConfigResourceType.BROKER, str(broker['node_id']))
+            # kafka-python 3.0 describe_cluster returns broker dicts keyed by broker_id
+            resources = [ConfigResource(ConfigResourceType.BROKER, str(broker['broker_id']))
                          for broker in admin.describe_cluster()['brokers']]
-            return admin.describe_configs(resources)
+            # kafka-python 3.0 defaults to config_filter='modified', which drops every
+            # property whose config source is the default or the static broker config;
+            # describe_configs returned all of them before 3.0
+            return admin.describe_configs(resources, config_filter='all')
 
         brokers = {}
-        for response in self.__execute_with_retry(_describe, 'describe broker configs'):
-            for error_code, error_message, _, broker_id, entries in response.resources:
-                if error_code:
-                    self.builtin.fail(f'Failed to describe configs of broker {broker_id}: {error_message}')
-                brokers[broker_id] = {entry[0]: entry[1] for entry in entries}
+        # describe_configs returns {resource_type: {resource_name: {config_name: config_data}}}
+        for broker_id, entries in self.__execute_with_retry(_describe, 'describe broker configs').get('broker', {}).items():
+            brokers[broker_id] = {name: entry.get('value') for name, entry in entries.items()}
         return brokers

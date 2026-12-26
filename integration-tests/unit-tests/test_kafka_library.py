@@ -17,21 +17,21 @@ import sys
 import unittest
 from unittest import mock
 
-from kafka.protocol.admin import DescribeConfigsResponse_v2
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'robot', 'tests', 'shared', 'lib'))
 
 import KafkaLibrary  # noqa: E402
 
 
-def config_entry(name, value):
-    return name, value, False, 4, False, []
+def resource_config(name, value, read_only=False, is_default=True, config_source=None):
+    if config_source is None:
+        config_source = 'DEFAULT_CONFIG' if is_default else 'DYNAMIC_TOPIC_CONFIG'
+    return {'name': name, 'value': value, 'read_only': read_only, 'is_default': is_default,
+            'config_source': config_source}
 
 
-def describe_response(broker_id, entries, error_code=0, error_message=None):
-    return DescribeConfigsResponse_v2(
-        throttle_time_ms=0,
-        resources=[(error_code, error_message, 4, str(broker_id), entries)])
+def describe_configs_response(resources_by_type):
+    """``KafkaAdminClient.describe_configs`` of kafka-python 3.x returns a nested dict."""
+    return resources_by_type
 
 
 class KafkaLibraryTest(unittest.TestCase):
@@ -43,10 +43,20 @@ class KafkaLibraryTest(unittest.TestCase):
 
     def mock_admin(self, responses_by_broker):
         admin = mock.Mock()
+        # kafka-python 3.0 describe_cluster reports each broker under broker_id
         admin.describe_cluster.return_value = {
-            'brokers': [{'node_id': broker_id} for broker_id in responses_by_broker]}
-        admin.describe_configs.side_effect = lambda config_resources: [
-            responses_by_broker[int(resource.name)] for resource in config_resources]
+            'brokers': [{'broker_id': broker_id} for broker_id in responses_by_broker]}
+
+        # kafka-python 3.0 describe_configs drops every property whose config source is
+        # the default or the static broker config unless config_filter='all' is given
+        def describe_configs(config_resources, config_filter='modified'):
+            if config_filter != 'all':
+                return describe_configs_response({})
+            return describe_configs_response({
+                'broker': {resource.name: responses_by_broker[int(resource.name)]
+                           for resource in config_resources}})
+
+        admin.describe_configs.side_effect = describe_configs
         patcher = mock.patch.object(self.library, '_KafkaLibrary__build_admin_client', return_value=admin)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -78,19 +88,69 @@ class GetBrokerPropertiesTest(KafkaLibraryTest):
 
     def test_properties_of_every_broker_are_returned(self):
         self.mock_admin({
-            1: describe_response(1, [config_entry('num.io.threads', '8'), config_entry('custom.secret', None)]),
-            2: describe_response(2, [config_entry('num.io.threads', '16')]),
+            1: {'num.io.threads': resource_config('num.io.threads', '8'),
+                'custom.secret': resource_config('custom.secret', None)},
+            2: {'num.io.threads': resource_config('num.io.threads', '16')},
         })
         self.assertEqual({
             '1': {'num.io.threads': '8', 'custom.secret': None},
             '2': {'num.io.threads': '16'},
         }, self.library.get_broker_properties())
 
-    def test_describe_error_fails(self):
-        self.mock_admin({1: describe_response(1, [], error_code=29, error_message='denied')})
-        with self.assertRaises(AssertionError):
-            self.library.get_broker_properties()
-        self.library.builtin.fail.assert_called_once_with('Failed to describe configs of broker 1: denied')
+    def test_properties_taken_from_the_static_broker_config_are_returned(self):
+        self.mock_admin({
+            1: {'auto.create.topics.enable': resource_config(
+                'auto.create.topics.enable', 'false', read_only=True,
+                is_default=False, config_source='STATIC_BROKER_CONFIG')},
+        })
+        self.assertEqual({'1': {'auto.create.topics.enable': 'false'}},
+                         self.library.get_broker_properties())
+
+    def test_broker_without_dynamic_configs_returns_empty_dict(self):
+        self.mock_admin({1: {}})
+        self.assertEqual({'1': {}}, self.library.get_broker_properties())
+
+
+class GetTopicConfigsTest(KafkaLibraryTest):
+
+    def mock_topic_configs(self, topic, configs):
+        admin = mock.Mock()
+        admin.describe_configs.return_value = {'topic': {topic: configs}}
+        return admin
+
+    def test_value_of_topic_config_is_returned(self):
+        admin = self.mock_topic_configs('kafka-topic-tests', {
+            'cleanup.policy': resource_config('cleanup.policy', 'delete'),
+            'delete.retention.ms': resource_config('delete.retention.ms', '43200000'),
+        })
+        self.assertEqual('delete', self.library.get_value_of_topic_config(admin, 'kafka-topic-tests',
+                                                                         'cleanup.policy'))
+        self.assertEqual('43200000', self.library.get_value_of_topic_config(
+            admin, 'kafka-topic-tests', 'delete.retention.ms'))
+
+    def test_unknown_topic_config_returns_none(self):
+        admin = self.mock_topic_configs('kafka-topic-tests', {})
+        self.assertIsNone(self.library.get_value_of_topic_config(admin, 'kafka-topic-tests', 'cleanup.policy'))
+
+
+class TopicMetadataTest(KafkaLibraryTest):
+
+    def mock_topic_metadata(self, partitions):
+        admin = mock.Mock()
+        admin.describe_topics.return_value = [{'name': 'kafka-topic-tests', 'partitions': partitions}]
+        return admin
+
+    def test_replication_factor_is_the_replica_nodes_count(self):
+        admin = self.mock_topic_metadata([
+            {'partition_index': 0, 'leader_id': 1, 'replica_nodes': [1, 2, 3], 'isr_nodes': [1, 2, 3]}])
+        self.assertEqual(3, self.library.get_replication_factor(admin, 'kafka-topic-tests'))
+
+    def test_leader_broker_is_resolved_by_leader_id(self):
+        admin = self.mock_topic_metadata([
+            {'partition_index': 0, 'leader_id': 2, 'replica_nodes': [1, 2, 3], 'isr_nodes': [1, 2, 3]}])
+        brokers = {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'},
+                   'kafka-3': {'BROKER_ID': '3'}}
+        self.assertEqual('kafka-2', self.library.find_out_leader_broker(admin, brokers, 'kafka-topic-tests'))
 
 
 if __name__ == '__main__':
