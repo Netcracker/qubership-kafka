@@ -1,0 +1,30 @@
+{{- if and .Values.kafka.install (eq (include "services.certProvider" .) "cert-manager") }}
+{{- $secretName := include "kafka.clientTlsSecretName" . }}
+{{- if $secretName }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ template "kafka.name" . }}-client-tls-certificate
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kafka.defaultLabels" . | nindent 4 }}
+spec:
+  secretName: {{ $secretName }}
+  duration: {{ default 365 .Values.global.tls.generateCerts.durationDays | mul 24 }}h
+  commonName: {{ template "kafka.name" . }}-client
+  isCA: false
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment
+  privateKey:
+    rotationPolicy: Always
+    algorithm: RSA
+    encoding: PKCS1
+    size: 2048
+  issuerRef:
+    name: {{ .Values.global.tls.generateCerts.clusterIssuerName }}
+    kind: ClusterIssuer
+    group: cert-manager.io
+{{- end }}
+{{- end }}

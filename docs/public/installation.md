@@ -53,6 +53,7 @@ The following topics are covered in this chapter:
     * [What Not to Do](#what-not-to-do-1)
 * [Parameters](#parameters)
   * [Cloud Integration Parameters](#cloud-integration-parameters)
+  * [Register Kafka with MaaS](#register-kafka-with-maas)
   * [Global](#global)
     * [External Kafka](#external-kafka)
     * [Disaster Recovery](#disaster-recovery)
@@ -1421,6 +1422,62 @@ resources are created. The parameter defines which resources are created for ext
 | `legacy-ingress,gateway-api-default`        | Both `Ingress` and `HTTPRoute`. Each `Ingress` gets the `gateway-api-converter.netcracker.com/ignore: "true"` annotation, so the Gateway API converter skips it because a native `HTTPRoute` already exists.     |
 | Any other value                             | Neither `Ingress` nor `HTTPRoute` is created.                                                                                                                                                                    |
 
+## Register Kafka with MaaS
+
+The `kafka-service` chart publishes one `maas.netcracker.com/v1` `KafkaInstance` in its namespace when
+`maasOperator.enabled` is `true` (the default) and the cluster has the `KafkaInstance` CRD
+(`maas.netcracker.com/v1`). It registers the Kafka installed by the `kafka` chart in the same namespace, or the
+external Kafka when `global.externalKafka.enabled` is `true`. The chart does not create the resource when the CRD is
+absent or it cannot resolve a MaaS namespace.
+
+1. Install the MaaS instance CRDs on Kubernetes 1.32 or newer, then deploy MaaS.
+2. `maasOperator.namespace` is the MaaS namespace (`CLOUD_NAMESPACE` in `maas-service`). Leave it empty to take the
+   namespace from `MAAS_INTERNAL_ADDRESS` (`http://maas-service.<namespace>:8080`). Set it when that address is absent
+   or points at a different MaaS.
+3. Install or sync the `kafka-service` chart. Wait for `Ready=True` on the `KafkaInstance`. With a new registration,
+   `status.alias` equals the Kafka namespace. Do not configure `MAAS_KAFKA_INSTANCE_BODY` for the same broker
+   if you want the CR to create the registration.
+
+| Setting           | Installed Kafka                               | External Kafka                                                    |
+|-------------------|-----------------------------------------------|-------------------------------------------------------------------|
+| Bootstrap servers | `<kafka name>.<namespace>:9092`               | `global.externalKafka.bootstrapServers`                           |
+| SASL              | Unless `global.secrets.kafka.disableSecurity` | When the admin user is not empty                                  |
+| SASL mechanism    | `SCRAM`                                       | `global.externalKafka.saslMechanism`: `PLAIN`, otherwise `SCRAM`  |
+| TLS               | `global.tls.enabled` and `kafka.tls.enabled`  | `global.externalKafka.enableSsl`                                  |
+| CA Secret         | The Kafka TLS Secret                          | `global.externalKafka.sslSecretName`                              |
+| Admin user        | `global.secrets.kafka.adminUsername`          | `global.externalKafka.username`                                   |
+| Client user       | `global.secrets.kafka.clientUsername`         | `global.externalKafka.username`                                   |
+| Admin certificate | The Kafka TLS Secret with two-way SSL         | None                                                              |
+| Client cert       | `<kafka name>-client-tls-secret`, see below   | None                                                              |
+
+With SASL, the chart creates the `<kafka name>-maas-secret` Secret with keys `admin-username`, `admin-password`,
+`client-username`, and `client-password`, filled from the same values as the other Kafka credentials. A TLS CA
+references the existing Secret (key `ca.crt`). The chart grants the `maas-service` ServiceAccount in the MaaS namespace
+`get` on those Secrets.
+
+Client certificates are used only when brokers require them: `kafka.tls.enableTwoWaySsl: true`. The `kafka-service`
+chart cannot read the `kafka` chart values, so set `kafka.tls.enableTwoWaySsl` to the same value in both charts, as
+`global.tls` and `kafka.tls`. Then MaaS connects with the broker certificate from the Kafka TLS Secret (keys `tls.crt`
+and `tls.key`), and applications get a separate client certificate. Applications never get the broker certificate.
+
+The `kafka` chart writes the client certificate when it also generates certificates with a CA it can sign with:
+`global.tls.generateCerts.enabled: true` and either `certProvider: helm` or a
+`global.tls.generateCerts.clusterIssuerName`. The Secret is `<kafka name>-client-tls-secret` (`kubernetes.io/tls`,
+without broker host names), signed by the broker CA:
+
+| `certProvider`                  | Client certificate                                                                                        |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `helm`                          | Generated together with the broker certificate. Both are generated again on every upgrade, with a new CA. |
+| `cert-manager` + ClusterIssuer  | The `<kafka name>-client-tls-certificate` Certificate. cert-manager renews it; the CA stays the same.     |
+| `cert-manager` without one      | None. The self-signed Issuer gives every certificate its own signer, so the broker would not trust it.    |
+
+With that Secret, `credentials.client` references it in `clientCertSecretRef`, and `credentials.admin` references the
+Kafka TLS Secret. The chart then also registers `SASL_SSL` with `PLAIN`. Without it, neither role gets a certificate.
+User certificates (`kafka.tls.certificates`, `kafka.tls.secretName`) and external Kafka get no client certificate.
+
+The `KafkaInstance` CRD does not accept `SASL_SSL` with `PLAIN` without a client certificate, so the chart does not
+register an external Kafka with `enableSsl: true` and `saslMechanism: PLAIN`.
+
 ## Global
 
 | Parameter                                  | Type    | Mandatory | Default value | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -1630,7 +1687,7 @@ By default, both controllers watch all Kubernetes namespaces.
 | kafka.tls.certificates.ca                              | string  | no        | ""                            | The root CA certificate in base64 format. It is required if `global.tls.enabled` parameter is set to `true`, `global.tls.generateCerts.certProvider` parameter is set to `helm` and `global.tls.generateCerts.enabled` parameter is set to `false`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | kafka.tls.secretName                                   | string  | no        | ""                            | The secret that contains SSL certificates. It is required if `kafka.ssl.enabled` parameter is set to `true`. If `global.tls.generateCerts.enabled` parameter is set to `true`, the default value is `{name}-tls-secret`, where `{name}` is the value of global.name` parameter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | kafka.tls.cipherSuites                                 | list    | no        | []                            | The list of cipher suites that are used to negotiate the security settings for a network connection using TLS or SSL network protocol and overrides `global.tls.cipherSuites` parameter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| kafka.tls.enableTwoWaySsl                              | boolean | no        | false                         | Whether to enable two-way SSL authentication or not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| kafka.tls.enableTwoWaySsl                              | boolean | no        | false                         | Whether to enable two-way SSL authentication or not. Set the same value in the `kafka-service` chart for MaaS registration.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | kafka.tls.subjectAlternativeName.additionalDnsNames    | list    | no        | []                            | The list of additional DNS names to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka for external clients is enabled, DNS names from `kafka.externalHostNames` parameter must be specified in here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | kafka.tls.subjectAlternativeName.additionalIpAddresses | list    | no        | []                            | The list of additional IP addresses to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka for external clients is enabled, IP addresses from `kafka.externalHostNames` parameter must be specified in here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | kafka.environmentVariables                             | list    | no        | []                            | The list of additional environment variables for Kafka deployments in `key=value` format. The parameter value can be empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
