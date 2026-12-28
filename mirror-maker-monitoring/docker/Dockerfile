@@ -7,7 +7,7 @@
 #     --build-arg APK_REPO=<mirror>/alpine \
 #     --build-arg PIP_INDEX_URL=<mirror>/api/pypi/simple \
 #     -t qubership-kafka-mirror-maker-monitoring .
-FROM telegraf:1.40.2-alpine
+FROM telegraf:1.40.2-alpine@sha256:4a62bd294bf2f4c1e3781194fe7b625b7e527244eeb31afd5758227914a16229
 
 ARG APK_REPO=""
 # The telegraf base image ships outdated Alpine. ALPINE_VER selects the Alpine branch

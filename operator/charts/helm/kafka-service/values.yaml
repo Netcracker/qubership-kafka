@@ -45,7 +45,7 @@ global:
 
   disasterRecovery:
     siteManagerApiGroup: "netcracker.com"
-    image: ghcr.io/netcracker/qubership-disaster-recovery-daemon:main
+    image: ghcr.io/netcracker/qubership-disaster-recovery-daemon:main@sha256:399b22e5670d709732d5d86e0478620f824ef3a59325dae76d339dec57f3eca2
     tls:
       enabled: true
       certificates:
@@ -130,7 +130,7 @@ pvc:
     # argocd.argoproj.io/sync-options: Prune=false
 
 operator:
-  dockerImage: ghcr.io/netcracker/qubership-kafka-service-operator:main
+  dockerImage: ghcr.io/netcracker/qubership-kafka-service-operator:main@sha256:6362fcddecc9504cc08dbe6f085343f05c89ecb2912077c1fc9c81c57b65f06f
   replicas: 1
   apiGroup: "netcracker.com"
   secondaryApiGroup: ""
@@ -185,7 +185,7 @@ operator:
   securityContext: {}
 
 crdInit:
-  dockerImage: ghcr.io/netcracker/qubership-kafka-crd-init:main
+  dockerImage: ghcr.io/netcracker/qubership-kafka-crd-init:main@sha256:35d3ec793a2326dca102adde179fe99644657d3f257b393100420da878eed092
   lifetimeAfterCompletion: 120
   sleepAfterCompletion: 10
 
@@ -198,7 +198,7 @@ kafka:
 
 monitoring:
   install: true
-  dockerImage: ghcr.io/netcracker/qubership-kafka-monitoring:main
+  dockerImage: ghcr.io/netcracker/qubership-kafka-monitoring:main@sha256:65314e70a59acb05358948a9d429269623cbd4fcc3ac8bb402ba1e142a2101d6
   serviceMonitorEnabled: true
 #  affinity: {
 #    "podAffinity": {
@@ -283,7 +283,7 @@ monitoring:
     logEnableSarama: true
     verbosity: 1
     service:
-      image: "ghcr.io/netcracker/qubership-docker-kafka-lag-exporter:main"
+      image: "ghcr.io/netcracker/qubership-docker-kafka-lag-exporter:main@sha256:183272ce9b998de15246fe0790b05332253ba48b4eae4b15f4f3fbec29da2ea1"
       port: 8000
     pollIntervalSeconds: 30
     lookupTableSize: 60
@@ -311,7 +311,7 @@ monitoring:
 
 akhq:
   install: true
-  dockerImage: ghcr.io/netcracker/qubership-docker-akhq:main
+  dockerImage: ghcr.io/netcracker/qubership-docker-akhq:main@sha256:e27b43c021b68742d883f5bf3b612bdf649a861b0ebecfc9ca146302243e2ca1
 #  affinity: {
 #    "podAffinity": {
 #      "preferredDuringSchedulingIgnoredDuringExecution": [
@@ -397,7 +397,7 @@ akhq:
 
 mirrorMaker:
   install: false
-  dockerImage: ghcr.io/netcracker/qubership-docker-kafka-mirror-maker:main
+  dockerImage: ghcr.io/netcracker/qubership-docker-kafka-mirror-maker:main@sha256:c76cebec61bae4ebc42c5282989327717e54b62c4284f0882414148bbb459e19
 #  affinity: {
 #    "podAffinity": {
 #      "preferredDuringSchedulingIgnoredDuringExecution": [
@@ -479,7 +479,7 @@ mirrorMaker:
 
 mirrorMakerMonitoring:
   install: false
-  dockerImage: ghcr.io/netcracker/qubership-kafka-mirror-maker-monitoring:main
+  dockerImage: ghcr.io/netcracker/qubership-kafka-mirror-maker-monitoring:main@sha256:bc46a14b79bfc9ed6799a58172c4ddb8812870bc45a780701e3e1cc258d20731
 #  affinity: {
 #    "podAffinity": {
 #      "preferredDuringSchedulingIgnoredDuringExecution": [
@@ -530,7 +530,7 @@ mirrorMakerMonitoring:
 # integration tests are not performed by default
 integrationTests:
   install: false
-  image: "ghcr.io/netcracker/qubership-kafka-integration-tests:main"
+  image: "ghcr.io/netcracker/qubership-kafka-integration-tests:main@sha256:53f04b09e6e7c69247b04c587428a33c5993f3cdc70b12b51b52fdf0346907f1"
   service:
     name: kafka-integration-tests-runner
   waitForResult: true
@@ -598,7 +598,7 @@ integrationTests:
 backupDaemon:
   # Enable Backup Daemon installation.
   install: false
-  dockerImage: "ghcr.io/netcracker/qubership-kafka-backup-daemon:main"
+  dockerImage: "ghcr.io/netcracker/qubership-kafka-backup-daemon:main@sha256:2eff52deddfba30e31a6277307b6c21e15b7f3e1e4d1c48f977a625e60b09ca7"
 
   cloudBackuper:
     useBackupDaemon: true
@@ -722,7 +722,7 @@ backupDaemon:
 
 cruiseControl:
   install: false
-  dockerImage: ghcr.io/netcracker/qubership-docker-cruise-control:main
+  dockerImage: ghcr.io/netcracker/qubership-docker-cruise-control:main@sha256:fdb05b19aff1a439075782a3d67274716befdd61e584c48274d477cde697b7d3
   config:
     sample.store.topic.replication.factor: "{{ template \"cruise-control.replicationFactor\" . }}"
     self.healing.enabled: false
@@ -823,7 +823,7 @@ groupMigration:
     limits:
       memory: 256Mi
       cpu: 100m
-  image: "ghcr.io/netcracker/qubership-docker-kubectl:main"
+  image: "ghcr.io/netcracker/qubership-docker-kubectl:main@sha256:571eda404de2a3b302e86a57fd1efbf08f94b52b885488bdf0d42ab29bf191a0"
   imagePullPolicy: Always
   runAsNonRoot: true
 
