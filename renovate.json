@@ -28,7 +28,7 @@
     },
     {
       "description": ["Automerge non-major updates after all checks pass; major updates still need a manual review"],
-      "matchUpdateTypes": ["patch", "pin", "digest", "pinDigest"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "automerge": true
     }
   ],
