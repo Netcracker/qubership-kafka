@@ -39,107 +39,100 @@ Delete Topics
 
 Convert Json ${json} To Type
     ${json_dictionary}=  Evaluate  json.loads('''${json}''')  json
-    [Return]  ${json_dictionary}
+    RETURN  ${json_dictionary}
 
 Full Backup
-    ${response}=  Post Request  backup_daemon_session  /backup
+    ${response}=  POST On Session  backup_daemon_session  /backup
     Check Backup Status  ${response}
-    [Return]  ${response.content}
+    RETURN  ${response.content}
 
 Granular Backup
     ${data}=  Set Variable  {"dbs":["${KAFKA_BACKUP_TOPIC}-1","${KAFKA_BACKUP_TOPIC}-2"]}
-    ${response}=  Post Request  backup_daemon_session  /backup  data=${data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /backup  data=${data}  headers=${headers}
     Check Backup Status  ${response}
-    [Return]  ${response.content}
+    RETURN  ${response.content}
 
 Not Evictable Backup
     ${data}=  Set Variable  {"allow_eviction":"False"}
-    ${response}=  Post Request  backup_daemon_session  /backup  data=${data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /backup  data=${data}  headers=${headers}
     Check Backup Status  ${response}
     Check Eviction In Backup  ${response}
-    [Return]  ${response.content}
+    RETURN  ${response.content}
 
 Granular Backup By Regex
     ${data}=  Set Variable  {"topic_regex":"${KAFKA_BACKUP_TOPIC}-[1-9]"}
-    ${response}=  Post Request  backup_daemon_session  /backup  data=${data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /backup  data=${data}  headers=${headers}
     Check Backup Status  ${response}
-    [Return]  ${response.content}
+    RETURN  ${response.content}
 
 Check Eviction In Backup
     [Arguments]  ${backup_response}
-    ${response}=  Get Request  backup_daemon_session  /listbackups/${backup_response.content}
+    ${response}=  GET On Session  backup_daemon_session  /listbackups/${backup_response.content}
     ${content}=  Convert Json ${response.content} To Type
     Should Be Equal As Strings  ${content['evictable']}  False
 
 Check Backup Status
     [Arguments]  ${backup_response}
-    Should Be Equal As Strings  ${backup_response.status_code}  200
     Wait Until Keyword Succeeds  ${OPERATION_RETRY_TIME}  ${OPERATION_RETRY_INTERVAL}
     ...  Check Backup Content  ${backup_response}
 
 Get Backup Timestamp
     [Arguments]  ${backup_id}
-    ${response}=  Get Request  backup_daemon_session  /listbackups/${backup_id}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  GET On Session  backup_daemon_session  /listbackups/${backup_id}
     ${content}=  Convert Json ${response.content} To Type
-    [Return]  ${content['ts']}
+    RETURN  ${content['ts']}
 
 Get Backup ID With Timestamp
     [Arguments]  ${backup_ts}
-    ${ts_dict}=  Create Dictionary  ts=${backup_ts}
-    ${response}=  Get Request  backup_daemon_session  /find  json=${ts_dict}
-    Should Be Equal As Strings  ${response.status_code}  200
+    &{ts_dict}=  Create Dictionary  ts=${backup_ts}
+    ${response}=  GET On Session  backup_daemon_session  /find  json=${ts_dict}
     ${content}=  Convert Json ${response.content} To Type
-    [Return]  ${content['id']}
+    RETURN  ${content['id']}
 
 
 Check Backup Content
     [Arguments]  ${backup_response}
-    ${response}=  Get Request  backup_daemon_session  /listbackups/${backup_response.content}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  GET On Session  backup_daemon_session  /listbackups/${backup_response.content}  expected_status=200
     ${content}=  Convert Json ${response.content} To Type
     Should Be Equal As Strings  ${content['failed']}  False
 
 Full Restore
     [Arguments]  ${backup_id}
     ${restore_data}=  Set Variable  {"vault":"${backup_id}"}
-    ${response}=  Post Request  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
     Check Restore Status  ${response}
 
 Full Restore From Timestamp
     [Arguments]  ${backup_ts}
     ${restore_data}=  Set Variable  {"ts":"${backup_ts}"}
-    ${response}=  Post Request  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
     Check Restore Status  ${response}
 
 Granular Restore
     [Arguments]  ${backup_id}  ${topics_list}
     ${restore_data}=  Set Variable  {"vault":"${backup_id}","dbs":${topics_list}}
-    ${response}=  Post Request  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
     Check Restore Status  ${response}
 
 Granular Restore By Regex
     [Arguments]  ${backup_id}
     ${restore_data}=  Set Variable  {"vault":"${backup_id}","topic_regex":"${KAFKA_BACKUP_TOPIC}-[1-9]"}
-    ${response}=  Post Request  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
     Check Restore Status  ${response}
 
 Check Restore Status
     [Arguments]  ${restore_response}
-    Should Be Equal As Strings  ${restore_response.status_code}  200
     Sleep  ${BACKUP_RESTORE_TIMEOUT}
-    ${response}=  Get Request  backup_daemon_session  /jobstatus/${restore_response.content}
+    ${response}=  GET On Session  backup_daemon_session  /jobstatus/${restore_response.content}
     Should Contain  str(${response.content})  Successful
 
 Delete Backup
     [Arguments]  ${backup_id}
-    ${response}=  Post Request  backup_daemon_session  /evict/${backup_id}
-    Should Be Equal As Strings  ${response.status_code}  200
+    POST On Session  backup_daemon_session  /evict/${backup_id}
 
 Check Backup Absence In Backup Daemon
     [Arguments]  ${backup_id}
-    ${response}=  Get Request  backup_daemon_session  /listbackups/${backup_id}
-    Should Be Equal As Strings  ${response.status_code}  404
+    GET On Session  backup_daemon_session  /listbackups/${backup_id}  expected_status=404
 
 Create Topic With Generated Data
     [Arguments]  ${topic_name}
@@ -254,8 +247,7 @@ Unauthorized Access
     ${verify}=  Set Variable If  '${KAFKA_BACKUP_DAEMON_PROTOCOL}' == 'https'  /backupTLS/ca.crt  ${True}
     Create Session  backup_unauthorized  ${KAFKA_BACKUP_DAEMON_PROTOCOL}://${KAFKA_BACKUP_DAEMON_HOST}:${KAFKA_BACKUP_DAEMON_PORT}  verify=${verify}
     ...  disable_warnings=1
-    ${response}=  Post Request  backup_unauthorized  /backup
-    Should Be Equal As Strings  ${response.status_code}  401
+    POST On Session  backup_unauthorized  /backup  expected_status=401
 
 Not Evictable Backup
     [Tags]  kafka  backup  not_evictable

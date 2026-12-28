@@ -36,7 +36,7 @@ Prepare
 
 Convert Json ${json} To Type
     ${json_dictionary}=  Evaluate  json.loads('''${json}''')  json
-    [Return]  ${json_dictionary}
+    RETURN  ${json_dictionary}
 
 Get Track Id
     [Arguments]  ${response_content}
@@ -49,8 +49,7 @@ Create Backup V2
     [Arguments]  ${topic_name}  ${blob_path}=${BACKUP_BLOB_PATH}
     ${storage_name}=  Get Backup Storage Name
     ${data}=  Set Variable  {"storageName":"${storage_name}","blobPath":"${blob_path}","databases":["${topic_name}"]}
-    ${response}=  Post Request  backup_daemon_v2_session  /api/v1/backup  data=${data}  headers=${headers}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  POST On Session  backup_daemon_v2_session  /api/v1/backup  data=${data}  headers=${headers}
     ${backup_id}=  Get Track Id  ${response.content}
     Wait Until Keyword Succeeds  ${RETRY_TIME}  ${RETRY_INTERVAL}
     ...  Check Backup Status V2  ${backup_id}
@@ -58,8 +57,7 @@ Create Backup V2
 
 Check Backup Status V2
     [Arguments]  ${backup_id}
-    ${response}=  Get Request  backup_daemon_v2_session  /api/v1/backup/${backup_id}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  GET On Session  backup_daemon_v2_session  /api/v1/backup/${backup_id}
     ${content}=  Convert Json ${response.content} To Type
     ${status}=  Evaluate  str($content.get("status", "")).lower()
     Should Be Equal As Strings  ${status}  completed
@@ -68,8 +66,7 @@ Restore Backup V2
     [Arguments]  ${backup_id}  ${topic_name}  ${blob_path}=${BACKUP_BLOB_PATH}
     ${storage_name}=  Get Backup Storage Name
     ${data}=  Set Variable  {"storageName":"${storage_name}","blobPath":"${blob_path}","databases":[{"previousDatabaseName":"${topic_name}","databaseName":"${topic_name}"}],"dryRun":false}
-    ${response}=  Post Request  backup_daemon_v2_session  /api/v1/restore/${backup_id}  data=${data}  headers=${headers}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  POST On Session  backup_daemon_v2_session  /api/v1/restore/${backup_id}  data=${data}  headers=${headers}
     ${restore_id}=  Get Track Id  ${response.content}
     Wait Until Keyword Succeeds  ${RETRY_TIME}  ${RETRY_INTERVAL}
     ...  Check Restore Status V2  ${restore_id}
@@ -77,20 +74,18 @@ Restore Backup V2
 
 Check Restore Status V2
     [Arguments]  ${restore_id}
-    ${response}=  Get Request  backup_daemon_v2_session  /api/v1/restore/${restore_id}
-    Should Be Equal As Strings  ${response.status_code}  200
+    ${response}=  GET On Session  backup_daemon_v2_session  /api/v1/restore/${restore_id}
     ${content}=  Convert Json ${response.content} To Type
     ${status}=  Evaluate  str($content.get("status", "")).lower()
     Should Be Equal As Strings  ${status}  completed
 
 Delete Backup V2
     [Arguments]  ${backup_id}  ${blob_path}=${BACKUP_BLOB_PATH}
-    ${response}=  Delete Request  backup_daemon_v2_session  /api/v1/backup/${backup_id}?blobPath=${blob_path}
-    Should Be Equal As Strings  ${response.status_code}  200
+    DELETE On Session  backup_daemon_v2_session  /api/v1/backup/${backup_id}?blobPath=${blob_path}
 
 Delete Restore V2 If Exists
     [Arguments]  ${restore_id}  ${blob_path}=${BACKUP_BLOB_PATH}
-    Run Keyword If  "${restore_id}" != "${None}"  Run Keyword And Ignore Error  Delete Request  backup_daemon_v2_session  /api/v1/restore/${restore_id}?blobPath=${blob_path}
+    Run Keyword If  "${restore_id}" != "${None}"  Run Keyword And Ignore Error  DELETE On Session  backup_daemon_v2_session  /api/v1/restore/${restore_id}?blobPath=${blob_path}  expected_status=any
 
 Delete Backup V2 If Exists
     [Arguments]  ${backup_id}  ${blob_path}=${BACKUP_BLOB_PATH}
