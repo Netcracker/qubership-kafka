@@ -13,7 +13,7 @@
 ARG APK_REPO=""
 ARG MAVEN_REPO_URL=https://repo1.maven.org/maven2
 
-FROM amazoncorretto:17.0.20-alpine3.24 AS builder
+FROM amazoncorretto:17.0.21-alpine3.24@sha256:45f029c659c0205534dee537231ba394daaea0b14ecbad59b55af9135a2c5211 AS builder
 
 ARG APK_REPO
 ARG MAVEN_REPO_URL
