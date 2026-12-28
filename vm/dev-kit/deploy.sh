@@ -15,13 +15,14 @@ case "$action" in
   *) sed -n '2,6p' "$0" >&2; exit 2 ;;
 esac
 [[ -s $site/values.yaml ]] || { echo "$site/values.yaml is missing. Start from values.example.yaml" >&2; exit 1; }
+read -ra build_args <<<"${BUILD_ARGS:-}"
 run=(docker run --rm)
 [[ ! -f $site/.env ]] || run+=(--env-file "$(native "$site")/.env")
 [[ -z ${DOCKER_NETWORK:-} ]] || run+=(--network "$DOCKER_NETWORK")
 if [[ $action == smoke ]]; then
-  docker build -q -t kafka-vm-smoke:local ${BUILD_ARGS:-} "$(native "$kit/../tests")" >/dev/null
+  docker build -q -t kafka-vm-smoke:local "${build_args[@]+"${build_args[@]}"}" "$(native "$kit/../tests")" >/dev/null
   mkdir -p "$site/results"
   exec "${run[@]}" -v "$(native "$site")/values.yaml:/values.yaml:ro" -v "$(native "$site/results"):/results" kafka-vm-smoke:local
 fi
-docker build -q -t kafka-vm:local ${BUILD_ARGS:-} "$(native "$kit/..")" >/dev/null
+docker build -q -t kafka-vm:local "${build_args[@]+"${build_args[@]}"}" "$(native "$kit/..")" >/dev/null
 exec "${run[@]}" -v "$(native "$site"):/site" kafka-vm:local "$action" --values /site/values.yaml "$@"
