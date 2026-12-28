@@ -1,0 +1,107 @@
+---
+# Reads the state of the nodes and prints what apply would do. Changes nothing.
+- name: Inspect the nodes
+  hosts: all
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [vars.yml]
+  tasks:
+    - name: Check that Docker Compose is installed
+      ansible.builtin.command: docker compose version
+      changed_when: false
+
+    - name: Pull the images
+      ansible.builtin.include_tasks: ../common/tasks/pull.yml
+      when: mode == 'apply'
+
+    - name: Inspect Kafka on every node
+      kafka_cluster:
+        action: inspect
+        project: "{{ components.kafka.project }}"
+        host: "{{ ansible_host }}"
+        brokers: "{{ [broker_id | default(0)] }}"
+        data_dir: "{{ data_dir | default('') }}"
+        base: /opt/qubership-kafka/kafka
+        credentials: "{{ credentials }}"
+        tls: "{{ tls }}"
+      register: found
+
+    - name: Collect what the nodes have in common
+      ansible.builtin.set_fact:
+        known_ids: "{{ all_found | map(attribute='cluster_id') | reject('equalto', '') | unique | list }}"
+        full_restart: "{{ all_found | map(attribute='full_restart') | reject('equalto', '') | first | default('') }}"
+        running: "{{ ansible_play_hosts | select('in', groups.kafka) | map('extract', hostvars) | selectattr('found.running') | map(attribute='inventory_hostname') | list }}"
+      vars:
+        all_found: "{{ ansible_play_hosts | map('extract', hostvars, 'found') | list }}"
+
+    - name: Refuse what would damage the cluster
+      ansible.builtin.assert:
+        quiet: true
+        that: "{{ item.ok }}"
+        fail_msg: "{{ item.message }}"
+      loop:
+        - ok: "{{ known_ids | length < 2 }}"
+          message: "The data directories belong to different clusters: {{ known_ids | join(', ') }}"
+        - ok: "{{ found.node_id in ['', broker_id | default('') | string] }}"
+          message: "The disk of {{ inventory_hostname }} belongs to broker {{ found.node_id }}. Keep the order of the nodes, add and remove only at the end"
+        - ok: "{{ running | length > 0 or not found.locked_out }}"
+          message: "Passwords can be changed only while the cluster is running. Start it with the old ones first"
+      loop_control:
+        label: "{{ inventory_hostname }}"
+
+    - name: Take the ID of the cluster, a new cluster gets a new one
+      ansible.builtin.set_fact:
+        cluster_id: "{{ known_ids | first | default(new_id) }}"
+        has_data: "{{ known_ids | length > 0 }}"
+
+    - name: Render the files
+      ansible.builtin.include_tasks: ../common/tasks/render.yml
+      loop: "{{ components | list | select('in', group_names) | list }}"
+      loop_control:
+        loop_var: component
+
+    - name: Compare
+      ansible.builtin.include_tasks: ../common/tasks/compare.yml
+
+    # Creates groups such as kafka_replace and akhq_start.
+    - name: Sort the nodes by what happens to them
+      ansible.builtin.group_by:
+        key: "{{ item }}_{{ todo[item].action }}"
+      loop: "{{ components | list }}"
+      changed_when: false
+
+- name: Check that fewer brokers are enough
+  hosts: kafka_remove[0]
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [vars.yml]
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Refuse two big changes at once
+      ansible.builtin.assert:
+        that: full_restart == ''
+        quiet: true
+        fail_msg: "Remove nodes first, change passwords or TLS in the next run"
+
+    - name: The broker has to run, otherwise its replicas cannot be moved
+      ansible.builtin.assert:
+        that: found.running
+        quiet: true
+        fail_msg: "Start Kafka on {{ inventory_hostname }} first, then remove the node"
+
+    - name: Compare the replicas with the number of brokers
+      kafka_cluster:
+        action: may_shrink
+        timeout: 0
+
+- name: Plan
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Show the plan
+      ansible.builtin.include_tasks: ../common/tasks/show.yml
+      vars:
+        warnings: "{{ [full_restart ~ ', all brokers stop and start together. Clients are interrupted'] if full_restart else [] }}"

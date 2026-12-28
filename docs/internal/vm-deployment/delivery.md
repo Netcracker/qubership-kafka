@@ -1,39 +1,60 @@
-# CI and GitOps delivery for Kafka VMs
+# Delivery
 
-## Stage 1 — test locally
+A GitHub release produces the same installer twice.
 
-Use [the Windows dev-kit or the Linux runner](../../../vm/README.md).
-The same deploy.py and Ansible roles run in CI. The vm-checks GitHub
-workflow builds the runner, checks the packaged Ansible playbook and runs
-the placement and template tests on VM-related pull requests.
+```mermaid
+flowchart LR
+    G["GitHub release"] --> Z["ZIP on the release page"]
+    G --> R["Images on ghcr.io"]
+    Z -->|by hand| K["Kafka VMs"]
+    R -->|registry proxy| D["Descriptor kafka-vm"]
+    D -->|link in version.yaml| J["GitLab project of the site"]
+    J -->|runs the image| K
+```
 
-## Stage 2 - package the installer
-
-Use vm/Dockerfile to build the Ansible runner. Pin the runner, Kafka,
-AKHQ and Monitoring images for each release. A delivery system such as
-[Git System Follower](https://github.com/Netcracker/qubership-git-system-follower)
-can install a GitLab pipeline that runs the installer. Use the runner
-image for the job and set KAFKA_VM_KAFKA_IMAGE, KAFKA_VM_AKHQ_IMAGE
-and KAFKA_VM_MONITORING_IMAGE to the runtime image references.
-
-## Stage 3 - deploy the cluster
-
-Use GitLab Settings → CI/CD → Variables in the generated project.
-Create protected File variables with expansion disabled. Keep the
-deployment branch protected. The runner must reach every VM over SSH.
-
-| File variable | Content |
+| Artifact | Built by |
 | --- | --- |
-| KAFKA_VALUES | Site YAML from [installation](install.md). Omit dockerImage fields and vm.sshKey |
-| KAFKA_SSH_KEY | OpenSSH private key |
-| KAFKA_KNOWN_HOSTS | Verified SSH host keys for all VMs |
+| `qubership-kafka-vm-<version>.zip` | [vm/dev-kit/package.sh](../../../vm/dev-kit/package.sh) in the release workflow |
+| `ghcr.io/netcracker/qubership-kafka-vm:<version>` | [vm/Dockerfile](../../../vm/Dockerfile) with the other images |
+| Descriptor `kafka-vm` | `kafka-service`, jobs `build kafka vm manifest` and `build kafka vm release manifest` |
 
-Run a new web pipeline on that branch, choose OPERATION and start the
-manual job. Use install initially, verify for checks, services for placement
-and upgrade after an image change. The three image variables override local image settings. Ansible uses the resolved references in Compose.
-The GitLab runner needs pull access to its image. Docker on each destination
-VM needs access to its own images or preloaded copies.
+The descriptor is separate from the ones for Kubernetes and contains only what the
+VMs need:
 
-No site values commit is required. Updating a File variable alone does
-not deploy anything. This is a Git-managed pipeline with manual deployment.
-GSF manages the generated files. For a release change, update the pipeline, review the generated image references and run upgrade.
+| `deploy_param` | Image | Name in `values.yaml` |
+| --- | --- | --- |
+| `vmDeployer` | `qubership-kafka-vm`, installs everything else | none |
+| `dockerKafka` | `qubership-docker-kafka-4` | `images.kafka` |
+| `dockerAkhq` | `qubership-docker-akhq` | `images.akhq` |
+| `kafkaMonitoring` | `qubership-kafka-monitoring` | `images.monitoring` |
+
+[product.yaml](../../../vm/product.yaml) connects the first and the last column.
+
+## Release checklist
+
+1. The ZIP is on the release page. Its `config/defaults.yaml` names the images of this release.
+2. All four images in the descriptor have the release tag, not `main`. ci-tools
+   replaces a tag that does not exist with `main` and does not fail.
+3. On the site, put the link to the descriptor into
+   `<environment>/applications/kafka/version.yaml` and run the pipeline.
+
+## Try a change before a release
+
+[dev-kit/deploy.sh](../../../vm/dev-kit/deploy.sh) builds the image from the working
+copy and runs it. Create `vm/dev-kit/site/` with `values.yaml` and the SSH key, Git
+ignores it. Passwords written as `${NAME}` go to `.env`.
+
+```sh
+cd vm/dev-kit
+./deploy.sh plan
+./deploy.sh apply
+./deploy.sh smoke
+```
+
+`smoke` writes to the topic `qubership.vm.smoke` with a client outside the cluster
+and checks AKHQ and Monitoring. The tests without VMs:
+
+```sh
+pip install -r vm/requirements.txt
+python -m unittest discover -s vm/tests -p 'test_*.py'
+```

@@ -200,3 +200,16 @@ jobs:
           item-path: "./*.tgz"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: "Build the archive for VM installations"
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          bash vm/dev-kit/package.sh "$RELEASE"
+          mv vm/dist/*.zip .
+      - name: "Upload the archive for VM installations"
+        uses: netcracker/qubership-workflow-hub/actions/assets-action@396774180000abdb825cbf150b56cc59c6913db8  # v2.0.5
+        with:
+          tag: ${{ inputs.release }}
+          item-path: "./qubership-kafka-vm-*.zip"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

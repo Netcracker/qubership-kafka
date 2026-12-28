@@ -1,0 +1,16 @@
+---
+- name: Move replicas to brokers that were added
+  hosts: kafka[0]
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Rebalance if a broker has no replicas
+      kafka_cluster:
+        action: rebalance
+        timeout: 21600
+        throttle: "{{ parameters.kafka.rebalance.throttle }}"
+      when: parameters.kafka.rebalance.enabled

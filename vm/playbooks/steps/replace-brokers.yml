@@ -1,0 +1,27 @@
+---
+- name: Replace the other brokers one by one
+  hosts: kafka_replace
+  serial: 1
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  vars: {component: kafka}
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids + leaving_ids }}"}
+  tasks:
+    - name: Replace one broker
+      when: full_restart == ''
+      block:
+        # Add your own steps around one broker here.
+        - name: Before - all replicas are in sync
+          kafka_cluster: {action: in_sync}
+
+        - name: Before - no topic depends on this broker
+          kafka_cluster: {action: may_stop, timeout: 60}
+
+        - name: Replace
+          ansible.builtin.include_tasks: ../../common/tasks/up.yml
+
+        - name: After - the broker has caught up
+          kafka_cluster: {action: in_sync}

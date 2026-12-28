@@ -1,0 +1,8 @@
+---
+root: "/opt/qubership-{{ product }}/{{ component }}"
+target: "{{ root }}/releases/{{ rendered[component].release }}"
+broker_ids: "{{ brokers | map(attribute='id') | list }}"
+auth: "{{ parameters.global.secrets.kafka }}"
+credentials: "{{ [auth.adminUsername, auth.adminPassword, auth.clientUsername, auth.clientPassword] }}"
+# Brokers that still run although they are not in the values any more.
+leaving_ids: "{{ groups.kafka_remove | default([]) | map('extract', hostvars, ['found', 'broker']) | list }}"

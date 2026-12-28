@@ -1,0 +1,17 @@
+---
+- name: Update AKHQ and Monitoring
+  hosts: all
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  tasks:
+    - name: Remove a service from its old node
+      ansible.builtin.include_tasks: ../../common/tasks/remove.yml
+      loop: "{{ ['akhq', 'monitoring'] | select('in', todo | dict2items | selectattr('value.action', 'equalto', 'remove') | map(attribute='key')) | list }}"
+      loop_control: {loop_var: component}
+
+    - name: Start or replace a service
+      ansible.builtin.include_tasks: ../../common/tasks/up.yml
+      loop: "{{ ['akhq', 'monitoring'] | select('in', todo | dict2items | selectattr('value.action', 'in', ['start', 'replace']) | map(attribute='key')) | list }}"
+      loop_control: {loop_var: component}

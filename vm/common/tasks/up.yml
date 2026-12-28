@@ -1,0 +1,58 @@
+---
+# Upload the release of one component, replace the container and wait until its healthcheck passes.
+- name: "{{ component }}: create the release directory"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ [root, target] + (rendered[component].files | map('dirname') | reject('equalto', '') | unique | map('regex_replace', '^', target ~ '/') | list) }}"
+
+- name: "{{ component }}: upload the release"
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "{{ target }}/{{ item.key }}"
+    mode: "0600"
+  loop: "{{ rendered[component].files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+
+# The container reads them through a bind mount under its own user.
+- name: "{{ component }}: hand mounted files over to the container user"
+  ansible.builtin.shell: |
+    for d in config secrets; do
+      if [ -d "$d" ]; then chown -R {{ components[component].uid }} "$d"; chmod -R u=rX,go= "$d"; fi
+    done
+  args:
+    chdir: "{{ target }}"
+  changed_when: false
+
+- name: "{{ component }}: mark the release as the current one"
+  ansible.builtin.file:
+    src: "releases/{{ rendered[component].release }}"
+    path: "{{ root }}/current"
+    state: link
+    force: true
+
+- name: "{{ component }}: replace the container and wait until it is healthy"
+  when: start | default(true)
+  block:
+    - name: "{{ component }}: docker compose up"
+      ansible.builtin.command:
+        cmd: docker compose up -d --pull never --force-recreate --wait --wait-timeout 600 {{ component }}
+        chdir: "{{ target }}"
+  rescue:
+    - name: "{{ component }}: read the log"
+      ansible.builtin.command: docker logs --tail 30 {{ components[component].project }}-{{ component }}-1
+      register: container_log
+      changed_when: false
+      failed_when: false
+    - name: "{{ component }}: stop here"
+      ansible.builtin.fail:
+        msg: "{{ component }} did not become healthy on {{ inventory_hostname }}. End of its log:\n{{ (container_log.stdout_lines + container_log.stderr_lines)[-30:] | join('\n') }}"
+
+- name: "{{ component }}: keep the current and the previous release"
+  ansible.builtin.shell: ls -1t | grep -vx "{{ rendered[component].release }}" | tail -n +2 | xargs -r rm -rf --
+  args:
+    chdir: "{{ root }}/releases"
+  changed_when: false

@@ -1,0 +1,23 @@
+---
+- name: Compare the containers with the values
+  vm_component:
+    project: "{{ components[item].project }}"
+    service: "{{ item }}"
+    base: "/opt/qubership-{{ product }}/{{ item }}"
+    release: "{{ rendered[item].release if item in group_names else '' }}"
+    image: "{{ components[item].image }}"
+    uid: "{{ components[item].uid }}"
+    ports: "{{ components[item].ports }}"
+    data_dir: "{{ data_dir if components[item].min_free_mb is defined and item in group_names else '' }}"
+    min_free_mb: "{{ components[item].min_free_mb | default(0) }}"
+    cluster_has_data: "{{ has_data }}"
+    replace_node: "{{ inventory_hostname == replace_node }}"
+  loop: "{{ components | list }}"
+  register: compared
+  until: compared is failed or compared.health != 'starting'     # a failure has a message, show it
+  retries: 60
+  delay: 5
+
+- name: Remember what to do
+  ansible.builtin.set_fact:
+    todo: "{{ dict(compared.results | map(attribute='item') | zip(compared.results)) }}"

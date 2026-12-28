@@ -1,0 +1,13 @@
+---
+- name: Plan
+  ansible.builtin.debug:
+    msg: "{{ lines }}"
+  run_once: true
+  vars:
+    lines: >-
+      {% set out = [] %}{% for name in components %}{% for node in ansible_play_hosts %}{%
+      set t = hostvars[node].todo[name] %}{% if t.action != 'none' or node in groups[name] %}{%
+      set _ = out.append('%-11s %-10s %-9s %s' | format(name, node, 'ok' if t.action == 'none' else t.action, t.reason) | trim) %}{%
+      endif %}{% endfor %}{% endfor %}{%
+      for text in warnings | default([]) %}{% set _ = out.append('WARNING: ' ~ text) %}{%
+      endfor %}{{ out }}

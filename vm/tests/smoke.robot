@@ -3,7 +3,7 @@ Library    Process
 Library    services.py
 
 *** Test Cases ***
-External Client Reaches All Three Brokers And Reads Its Writes
+External Client Reaches All Brokers And Reads Its Writes
     [Tags]    kafka_consumer_producer    vm
     ${result}=    Run Process    python    ${CURDIR}/smoke.py    ${VALUES}    timeout=120s
     Should Be Equal As Integers    ${result.rc}    0    ${result.stderr}

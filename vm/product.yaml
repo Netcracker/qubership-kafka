@@ -1,0 +1,15 @@
+# How the site pipeline (vm-installer) works with this application.
+name: kafka
+
+# Image in values.yaml: its deploy_param in the deployment descriptor (DD).
+# The image with this file has the deploy_param vmDeployer.
+images:
+  kafka: dockerKafka
+  akhq: dockerAkhq
+  monitoring: kafkaMonitoring
+
+# Every command gets --values FILE. The format of that file: values.example.yaml.
+commands:
+  plan: ./deploy.py plan
+  apply: ./deploy.py apply
+  verify: ./deploy.py verify

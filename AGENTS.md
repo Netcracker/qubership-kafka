@@ -36,6 +36,8 @@ Monorepo. `go.mod` files live under `operator/` and `monitoring/`. The
 - `/integration-tests` — Robot Framework suites at `robot/tests/`.
 - `/demo` — Docker Compose stack (Zookeeper + Kafka + integration-tests web
   terminal on `localhost:8090`).
+- `/vm` — Installation on virtual machines without Kubernetes (Ansible and
+  Docker Compose), released as an image and a ZIP. See [vm/README.md](vm/README.md).
 - `/docs/public` — User-facing documentation (architecture, installation,
   troubleshooting, security, etc.).
 - `/operator/Makefile` — Drives operator codegen (`make generate`, `make manifests`).

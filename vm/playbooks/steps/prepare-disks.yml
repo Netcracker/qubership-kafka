@@ -1,0 +1,13 @@
+---
+- name: Prepare the disks
+  hosts: kafka
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  tasks:
+    - name: Mark the data directory, so that Kafka cannot start without its disk
+      ansible.builtin.copy:
+        content: "kafka/{{ broker_id }}\n"
+        dest: "{{ data_dir }}/.vm-installer"
+        mode: "0444"

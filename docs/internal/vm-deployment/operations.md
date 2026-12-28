@@ -1,112 +1,115 @@
-# PoC runbook
+# Operations
 
-Use the same [values file](install.md#example-valuesyaml) for install,
-verify and upgrade. Run one operation per cluster at a time. Use a single control path during maintenance. The GitLab resource group
-serializes jobs within one project. It cannot lock a separate laptop run.
+`plan` shows what will change, `apply` does it, `verify` checks the cluster and
+fails if a VM differs from the values.
 
-## Health and readiness
+## What healthy means
 
-Docker Compose has one healthcheck per container. Kafka probes the local
-client listener and metrics endpoint. AKHQ checks its HTTP root. Monitoring
-checks /metrics. After the startup grace period three failed checks at
-30-second intervals mark a container unhealthy. Inspect with
-`docker compose ps` or `docker compose -f services.yaml ps` in /opt/qubership-kafka.
-Docker does not restart a live unhealthy process or withdraw broker
-addresses. There is no Kubernetes-style readiness routing. Recovery after
-a VM reboot or process exit is manual in this lab.
+The `healthcheck` in the Compose template decides whether a container runs. The
+cluster is healthy when:
 
-Ansible applies a stronger gate during deployment. It checks Kafka through
-authenticated CLI calls, requires a controller leader, zero follower lag,
-three broker API responses and no under-replicated partitions. It also
-checks local metrics and Docker health where available. AKHQ must serve
-the UI and Monitoring must report three brokers. Run smoke to test real
-client traffic and authenticated AKHQ access. External monitoring continues
-after the runner exits.
+- all brokers are registered, the quorum has a leader and no follower lags;
+- no partition is under-replicated.
 
-## First acceptance test
+`verify` and every step of an update check this. Before a broker goes down, `apply` also requires that no reassignment is
+active and that every partition keeps enough replicas without this broker.
 
-| Action | Expected result |
-| --- | --- |
-| Install on three prepared VMs | One combined node on each host, one elected controller and three registered brokers |
-| Produce order-001 from outside Docker | Consumer reads the same record from orders.created |
-| Repeat install with identical inputs | No container replacement, same Kafka cluster ID, previous record available to a new group |
-| Stop k2, then produce order-002 with acks=all | After any leader election, writes succeed with two in-sync replicas. No other broker is stopped |
-| Start k2 using the same directory | Three brokers recover, ISR returns to three, consumer sees both records |
-| Change a hostname or reorder hosts | Installer rejects the changed node mapping before any restart |
-| Try a nonexistent data path | Preflight fails before Compose creates a directory |
+**A topic with replication factor 1 blocks the update.** The output lists its
+partitions. Raise the replication factor, or delete the topic.
 
-Use the Kafka CLI in /opt/kafka on a running broker for diagnosis. The image
-generates bin/adminclient.properties with the lab credentials.
+## Update
+
+Use the archive or the image of the new release with your old `values.yaml`. In
+GitLab, put the new descriptor into `version.yaml`. Then run `plan` and `apply`.
+One broker is down at a time. Use `acks=all` and retries in producers.
+
+Changes of `heapSize`, `resources`, `config` and `environmentVariables` work in
+the same way.
+
+A new Kafka feature level is not enabled automatically. Finalize it separately
+after the update, see the [Apache guide](https://kafka.apache.org/43/getting-started/upgrade/).
+You cannot return to an older Kafka version after that.
+
+## Add or remove brokers
+
+Add the VM at the end of `nodes` and raise `kafka.replicas`, or lower
+`kafka.replicas`. The first three brokers stay. Then run `plan` and `apply`. Keep
+a removed VM in `nodes` until `apply` is done.
+
+- A new broker starts and receives its share of the existing partitions.
+- A broker that leaves first hands its partitions over, then stops.
+
+`kafka.rebalance.throttle` limits the traffic, 50 MB/s by default. Set
+`kafka.rebalance.enabled: false` to move partitions later yourself. If `apply` is
+interrupted, wait until the running reassignment ends and start it again.
+
+## Change passwords or TLS
+
+Change `parameters.global.secrets.kafka` or `parameters.global.tls.enabled` and run `apply`. This is
+**not** a rolling update: all brokers stop and start together, which takes a few
+minutes. Clients need the new settings afterwards.
+
+- Passwords can be changed only while the cluster is running.
+- User names may change as well. The old built-in user stays with
+  a random password and without administrator rights.
+- **Do not delete SCRAM users** with `--delete-config`. In our tests with Kafka 4 a
+  restart after that locked out all users. Overwrite the password instead.
+- If `apply` fails in between, run it again with the same values.
+
+## An update failed
+
+`apply` stops at the first broker that does not recover. The others keep running.
+
+1. Look at the log on the VM from the output:
+   `sudo docker logs --tail 100 qubership-kafka-kafka-1`.
+2. Correct the values, or return to the previous release.
+3. Run `apply` again. It repairs the broken broker first, then continues.
+
+## A VM was rebooted
+
+Containers start on their own. If the data disk is not mounted, Kafka stays
+down on purpose. Mount the disk and run `apply`.
+
+## A data disk is lost
+
+1. Mount an empty disk at the same path, owned by UID 1000.
+2. Check that the other brokers are healthy.
+3. Run `apply --replace-node <name>`. The broker joins empty and copies its
+   replicas. Topics with replication factor 1 on this disk are lost.
+
+Never replace two brokers at once. With three brokers this loses the quorum.
+
+## Take over a PoC installation
+
+`apply` recognizes a cluster of an earlier installer by its data and replaces
+its brokers one at a time. The cluster ID, records and passwords stay.
+
+1. Write new values from [values.example.yaml](../../../vm/values.example.yaml).
+   The PoC limited retention to 6 hours and 64 MiB per partition. Keep that if
+   the disk is small:
+
+   ```yaml
+   parameters:
+     kafka:
+       config:
+         log.retention.hours: "6"
+         log.retention.bytes: "67108864"
+         log.segment.bytes: "16777216"
+   ```
+
+2. Run `plan`. All nodes must be reported as taken over.
+3. Run `apply`, then `verify`.
+4. Delete the old files on every VM, they contain passwords:
+   - the directory `/opt/vm-installer/kafka`;
+   - the **files** directly in `/opt/qubership-kafka`. Keep its directories `kafka`,
+     `akhq` and `monitoring`, the new release is there.
+
+## Diagnose
 
 ```sh
-bin/kafka-metadata-quorum.sh --bootstrap-server k1.lab.example:9092 \
+sudo docker exec -it qubership-kafka-kafka-1 bash
+bin/kafka-metadata-quorum.sh --bootstrap-server <host>:9092 \
   --command-config bin/adminclient.properties describe --status
-bin/kafka-topics.sh --bootstrap-server k1.lab.example:9092 \
-  --command-config bin/adminclient.properties --describe --topic orders.created
-bin/kafka-topics.sh --bootstrap-server k1.lab.example:9092 \
+bin/kafka-topics.sh --bootstrap-server <host>:9092 \
   --command-config bin/adminclient.properties --describe --under-replicated-partitions
 ```
-
-## Patch example — Kafka 4.3.0 to 4.3.1
-
-Use two actual image digests verified to contain these versions. The example
-does not assume matching registry tags. Save the running digest and Compose
-file before changing kafka.dockerImage. Leave hosts, directory and credentials
-unchanged. Do not change feature levels in a patch test.
-
-1. **Preflight.** Confirm all brokers and voters are healthy, a leader
-   exists, no reassignment is running and no partitions are offline or
-   under-replicated. For every affected partition, including internal topics,
-   verify that removing the chosen broker leaves at least its configured
-   minimum ISR. Refuse to start if k3 is already down.
-2. **Stage.** Pull the new image on all hosts before stopping anything.
-   Run a continuous producer with numbered records and a consumer. Record
-   acknowledged IDs and latency.
-3. **Roll** in kafka.hosts order, one broker at a time. The controller
-   may move. Before each stop the upgrade checks cluster health, rejects
-   active reassignments and checks for RF 3 and compatible topic minimum
-   ISR. Compose uses a 90 second stop grace period. Ansible copies the old
-   definition to previous.yaml when it changes and checks the new image ID.
-4. **Wait** for the health gate on that broker. Failed checks retry up to
-   12 times with a five-second delay plus CLI runtime. A failure stops the
-   play. Repeat for brokers 2 and 3. Check all three again before applying
-   auxiliary services. Compare acknowledged and consumed IDs and run smoke.
-5. For older PoC installations the first upgrade can add the built-in
-   healthcheck with the same image. Run upgrade before repeating install
-   on those installations. Arbitrary Compose changes are rejected.
-
-## Interrupted or failed upgrade
-
-If k1 fails to start, keep k2 and k3 running. Check the container log, free
-space, data mount, ownership and settings. Restore the previous Compose file
-and digest on k1 only if the version pair permits rollback at the current
-feature levels. Otherwise fix forward. Never overwrite data with an earlier
-directory to roll back an image.
-
-If the runner disappears, verify the live digest and health of each host
-before resuming. Skip healthy upgraded nodes. Never start the next restart
-while another broker is unavailable.
-
-## Reboot and storage loss
-
-For the first test use manual starts through Ansible after host reboots.
-Leave Docker automatic restart disabled. Confirm the mount and existing
-Kafka metadata before starting. If k2 loses its mount, restore the original
-mount first. If its data is lost, stop the experiment and use a separate
-recovery procedure or explicitly provision a fresh disposable lab.
-
-The [current entrypoint](../../../docker-kafka/4/docker-entrypoint.sh)
-runs storage format with --ignore-formatted and removes quorum-state and
-.lock on specific paths. A direct start against empty storage can initialize
-a new directory. Use disposable data. Before unattended operation, qualify
-a guarded start in the shared image and a systemd unit that checks mounts
-on every boot. Preserve the existing Kubernetes defaults.
-
-## Beyond the PoC
-
-For a 4.2 to 4.3 upgrade, roll the binaries first, verify stability and
-finalize features in a separate approved operation following the
-[Apache upgrade guide](https://kafka.apache.org/43/getting-started/upgrade/).
-Metadata downgrade across that change is unsupported. Treat it as a forward
-recovery boundary. Test disk replacement, dedicated controllers, certificate
-rotation and disaster recovery separately before a production rollout.

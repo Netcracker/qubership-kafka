@@ -1,0 +1,19 @@
+---
+# The release is named after its content. The name is a label of the container,
+# so one look at the container tells whether it matches the values.
+- name: "Render the files of {{ component }}"
+  ansible.builtin.set_fact:
+    rendered: "{{ rendered | default({}) | combine({component: {'release': release, 'files': files}}) }}"
+  vars:
+    settings: "{{ components[component] }}"
+    service: >-
+      {{ lookup('template', home ~ '/components/' ~ component ~ '/compose.yaml.j2') | from_yaml
+         | combine({'image': settings.image, 'restart': 'unless-stopped', 'labels': {'qubership.release': '@RELEASE@'},
+                    'logging': {'driver': 'json-file', 'options': {'max-size': '10m', 'max-file': '3'}},
+                    'environment': settings.environment}, settings.limits, recursive=true) }}
+    # Compose must not interpolate values that contain a dollar sign.
+    compose: "{{ {'name': settings.project, 'services': {component: service}} | to_nice_yaml(sort_keys=false) | replace('$', '$$') }}"
+    content: "{{ lookup('template', home ~ '/components/' ~ component ~ '/files.yaml.j2') | from_yaml | combine({'compose.yaml': compose}) }}"
+    release: "{{ (content | to_json(sort_keys=true) | hash('sha256'))[:12] }}"
+    files: "{{ content | combine({'compose.yaml': compose | replace('@RELEASE@', release)}) }}"
+  no_log: true

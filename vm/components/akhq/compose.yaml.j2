@@ -1,0 +1,24 @@
+ports: ["8081:8080"]
+read_only: true
+tmpfs: [/tmp]
+healthcheck:
+  test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 90s
+volumes:
+  - ./secrets/akhq-pod-secrets:/etc/secrets/akhq-pod-secrets:ro
+{% if tls %}
+  - ./secrets/tls:/tls:ro
+{% endif %}
+environment:
+  KAFKA_SERVICE_NAME: kafka
+  BOOTSTRAP_SERVERS: "{% for b in brokers %}{{ b.host }}:9092{{ '' if loop.last else ',' }}{% endfor %}"
+  KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+  KAFKA_ENABLE_SSL: "{{ tls | lower }}"
+  KAFKA_POLL_TIMEOUT_MS: "{{ parameters.akhq.kafkaPollTimeout }}"
+  ENABLE_ACCESS_LOG: "{{ parameters.akhq.enableAccessLog | lower }}"
+{% if parameters.akhq.heapSize %}
+  HEAP_OPTS: "-Xms{{ parameters.akhq.heapSize }}m -Xmx{{ parameters.akhq.heapSize }}m"
+{% endif %}

@@ -1,0 +1,11 @@
+---
+# The whole installation from top to bottom. A step without work is skipped.
+- import_playbook: plan.yml                     # read the VMs, decide what to do on each of them
+- import_playbook: steps/prepare-disks.yml
+- import_playbook: steps/restart-all.yml        # only if passwords or TLS change
+- import_playbook: steps/start-brokers.yml      # missing, broken and stopped ones, also the first installation
+- import_playbook: steps/replace-brokers.yml    # new version or new settings, one broker at a time
+- import_playbook: steps/remove-brokers.yml
+- import_playbook: steps/rebalance.yml          # give new brokers their share of the data
+- import_playbook: steps/update-services.yml    # AKHQ and Monitoring
+- import_playbook: steps/check.yml

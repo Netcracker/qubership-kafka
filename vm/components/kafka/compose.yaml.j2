@@ -1,0 +1,41 @@
+network_mode: host
+stop_grace_period: {{ parameters.kafka.terminationGracePeriod }}s
+read_only: true
+tmpfs: [/tmp, /opt/kafka/logs]
+healthcheck:
+  test: ["CMD", "bash", "-ec", "true > /dev/tcp/{{ ansible_host }}/9092 && curl -fsS -o /dev/null http://127.0.0.1:8080/metrics"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 90s
+volumes:
+  - ./secrets/kafka-pod-secrets:/etc/secrets/kafka-pod-secrets:ro
+{% if tls %}
+  - ./secrets/tls:/opt/kafka/tls:ro
+{% endif %}
+  - {type: bind, source: "{{ data_dir }}", target: /var/opt/kafka/data, bind: {create_host_path: false}}
+  # This file exists only on the right disk. Without the disk Docker cannot start Kafka.
+  - {type: bind, source: "{{ data_dir }}/.vm-installer", target: /run/vm-installer-data, read_only: true, bind: {create_host_path: false}}
+environment:
+  BROKER_ID: "{{ broker_id }}"
+  HOST_NAME: "{{ ansible_host }}"
+  BROKER_HOST_NAME: "{{ ansible_host }}"
+  KRAFT_ENABLED: "true"
+  KRAFT_CLUSTER_ID: "{{ cluster_id }}"
+{% if broker_id <= 3 %}
+  PROCESS_ROLES: broker,controller
+{% else %}
+  PROCESS_ROLES: broker
+  MIGRATED_BROKER: "true"    # the image then opens no controller listener
+{% endif %}
+  VOTERS: "{% for b in brokers[:3] %}{{ b.id }}@{{ b.host }}:9096{{ '' if loop.last else ',' }}{% endfor %}"
+  CONF_KAFKA_CONTROLLER_QUORUM_BOOTSTRAP_SERVERS: "{% for b in brokers[:3] %}{{ b.host }}:9096{{ '' if loop.last else ',' }}{% endfor %}"
+  HEAP_OPTS: "-Xms{{ parameters.kafka.heapSize }}m -Xmx{{ parameters.kafka.heapSize }}m"
+  REPLICATION_FACTOR: "3"
+  DISABLE_SECURITY: "false"
+  ENABLE_AUTHORIZATION: "true"
+  ENABLE_SSL: "{{ tls | lower }}"
+{% if tls %}
+  ALLOW_NONENCRYPTED_ACCESS: "false"
+  SSL_CIPHER_SUITES: "{{ parameters.global.tls.cipherSuites | join(',') }}"
+{% endif %}

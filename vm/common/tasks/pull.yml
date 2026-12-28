@@ -1,0 +1,24 @@
+---
+# The registry login lives in a temporary Docker config and never stays on the VM.
+- name: Pull the images of this node
+  ansible.builtin.shell: |
+    set -eu
+    DOCKER_CONFIG=$(mktemp -d)
+    export DOCKER_CONFIG
+    trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+    cat > "$DOCKER_CONFIG/config.json"
+    docker pull --quiet "$IMAGE" >&2
+  args:
+    stdin: "{{ {'auths': auths} | to_json }}"
+  environment:
+    IMAGE: "{{ components[item].image }}"
+  vars:
+    auths: >-
+      {% set result = {} %}{% for registry, login in registry_auth.items() %}{%
+      set _ = result.update({registry: {'auth': (login.username ~ ':' ~ login.password) | b64encode}}) %}{% endfor %}{{ result }}
+  loop: "{{ components | list | select('in', group_names) | list }}"
+  register: pulled
+  until: pulled.rc == 0
+  retries: 2
+  delay: 5
+  changed_when: false

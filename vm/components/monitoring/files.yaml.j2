@@ -1,0 +1,6 @@
+config/telegraf.conf: {{ lookup("template", home ~ "/components/monitoring/telegraf.conf.j2") | tojson }}
+secrets/monitoring-pod-secrets/client_username: {{ parameters.global.secrets.kafka.clientUsername | tojson }}
+secrets/monitoring-pod-secrets/client_password: {{ parameters.global.secrets.kafka.clientPassword | tojson }}
+{% if tls %}
+secrets/tls/ca.crt: {{ parameters.kafka.tls.certificates.ca | b64decode | tojson }}
+{% endif %}

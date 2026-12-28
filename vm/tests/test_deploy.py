@@ -1,142 +1,171 @@
-import unittest
+"""Everything that needs no VM: values, inventory, rendered files and the assignment of replicas."""
+
+import base64
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
 
 import yaml
-from jinja2 import StrictUndefined, Template
 
-from deploy import inventory
+VM = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(VM), str(VM / "playbooks/library")]
+
+from common import deploy as common     # noqa: E402
+import deploy                           # noqa: E402
+import kafka_cluster                    # noqa: E402
+
+HELM = VM.parent / "operator/charts/helm"
+PASSWORDS = {n: f"{n.lower().replace('_', '-')}-1" for n in ("KAFKA_ADMIN_PASSWORD", "KAFKA_CLIENT_PASSWORD", "AKHQ_PASSWORD")}
 
 
-class InventoryTest(unittest.TestCase):
+class DeployTest(unittest.TestCase):
     def setUp(self):
-        self.values = yaml.safe_load((Path(__file__).parents[1] / "values.example.yaml").read_text())
+        environment = patch.dict(os.environ, PASSWORDS)
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.site = common.read(VM / "values.example.yaml")
+        self.parameters = self.site["parameters"]
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
 
-    def test_stable_mapping(self):
-        brokers = inventory(self.values, "install")["all"]
-        self.assertEqual(brokers["children"]["brokers"]["hosts"]["broker2"], {"ansible_host": "k2.lab.example", "node": 2, "data_dir": "/var/opt/kafka"})
-        self.assertEqual(brokers["vars"]["voters"],
-                         "1@k1.lab.example:9096,2@k2.lab.example:9096,3@k3.lab.example:9096")
-        self.assertEqual(len(brokers["vars"]["candidate_id"]), 22)
+    def inventory(self):
+        path = self.directory / "values.yaml"
+        path.write_text(yaml.safe_dump(self.site))
+        return deploy.build_inventory(common.load(path))
 
-    def test_reject_duplicates(self):
-        self.values["vm"]["hosts"] = ["one", "one", "two"]
-        with self.assertRaises(ValueError):
-            inventory(self.values, "install")
+    def refused(self, text):
+        with self.assertRaises(common.Refused) as caught:
+            self.inventory()
+        self.assertIn(text, str(caught.exception))
+        for password in PASSWORDS.values():
+            self.assertNotIn(password, str(caught.exception))
 
-    def test_reject_invalid_settings(self):
-        for section, key, value in [
-            ("kafka", "storage", {"path": "/"}),
-            ("kafka", "tls", {"enabled": True}),
-            ("kafka", "dockerImage", "image;ls"),
-            ("vm", "hosts", ["one", "two"]),
-        ]:
-            with self.subTest(key=key):
-                self.setUp()
-                self.values[section][key] = value
-                with self.assertRaises(ValueError):
-                    inventory(self.values, "install")
+    def render(self):
+        """{node: {component: {release, files}}} from the real Ansible tasks."""
+        inventory = self.inventory()
+        inventory["all"]["vars"].update(home=str(VM), output=str(self.directory), ansible_python_interpreter=sys.executable)
+        file = self.directory / "inventory.json"
+        file.write_text(json.dumps(inventory))
+        done = subprocess.run(["ansible-playbook", "-i", str(file), str(VM / "tests/render.yml")], text=True,
+                              capture_output=True, env={**os.environ, "ANSIBLE_CONFIG": str(VM / "playbooks/ansible.cfg")})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return {n: json.loads((self.directory / f"{n}.json").read_text()) for n in inventory["all"]["hosts"]}
 
-    def test_no_empty_password(self):
-        self.values["global"]["secrets"]["kafka"]["clientPassword"] = ""
-        with self.assertRaises(ValueError):
-            inventory(self.values, "install")
+    @staticmethod
+    def service(rendered, component):
+        return yaml.safe_load(rendered[component]["files"]["compose.yaml"])["services"][component]
 
-    def test_optional_services(self):
-        del self.values["akhq"], self.values["monitoring"]
-        self.assertEqual(inventory(self.values, "install")["all"]["vars"]["auxiliary"], {})
-        with self.assertRaises(ValueError):
-            inventory(self.values, "services")
-        self.values["services"] = {"host": "outside", "akhqPassword": "examplePassword"}
-        with self.assertRaises(ValueError):
-            inventory(self.values, "install")
+    def test_placement(self):
+        children = self.inventory()["all"]["children"]
+        self.assertEqual(children["kafka"]["hosts"]["node3"], {"broker_id": 3, "data_dir": "/var/opt/kafka"})
+        self.assertEqual(list(children["akhq"]["hosts"]), ["node2"])
+        self.parameters["akhq"]["install"] = False
+        self.assertEqual(self.inventory()["all"]["children"]["akhq"]["hosts"], {})
 
-    def test_legacy_services_credentials(self):
-        del self.values["akhq"], self.values["monitoring"]
-        del self.values["global"]["secrets"]["akhq"]
-        self.values["services"] = {"host": "k2.lab.example", "akhqPassword": "examplePassword"}
-        settings = inventory(self.values, "services")["all"]["vars"]["auxiliary"]
-        self.assertEqual((settings["username"], settings["password"]), ("admin", "examplePassword"))
+    def test_refusals(self):
+        self.parameters["kafka"]["replicas"] = 4
+        self.refused("there are 3 nodes")
+        self.parameters["kafka"]["replicas"] = 2
+        self.refused("must be 3 or more")
+        self.parameters["kafka"] = {"storage": {"path": "/"}}
+        self.refused("dedicated absolute directory")
+        self.parameters["kafka"] = {"heapsize": 1, "storage": {"path": "/var/opt/kafka"}}
+        self.refused("unknown heapsize")
+        del self.parameters["kafka"]["heapsize"]
+        self.parameters["akhq"]["node"] = "node9"
+        self.refused("unknown node node9")
+        self.parameters["akhq"]["node"] = "node1"
+        self.parameters["global"]["tls"] = {"enabled": True}
+        self.refused("is required with TLS")
+        self.parameters["global"]["secrets"]["kafka"]["adminPassword"] = "${MISSING}"
+        self.refused("MISSING is not set")
 
-    def test_empty_akhq_username(self):
-        self.values["global"]["secrets"]["akhq"]["defaultUsername"] = ""
-        with self.assertRaises(ValueError):
-            inventory(self.values, "services")
+    def test_limits(self):
+        settings = {"resources": {"limits": {"cpu": "500m", "memory": "2Gi"}}}
+        self.assertEqual(common.limits("x", settings), {"mem_limit": 2**31, "cpus": 0.5})
+        with self.assertRaises(common.Refused):
+            common.limits("x", {"resources": {"limits": {"memory": "2 GB"}}})
 
-    def test_services_project(self):
-        self.values["global"]["secrets"]["akhq"]["defaultUsername"] = "lab-user"
-        config = inventory(self.values, "services")["all"]
-        settings = config["vars"]["auxiliary"]
-        self.assertEqual(settings["targets"], dict.fromkeys(["akhq", "monitoring"], "k2.lab.example"))
-        path = Path(__file__).parents[1] / "ansible/roles/services/templates/services.yaml.j2"
-        rendered = Template(path.read_text(), undefined=StrictUndefined).render(
-            **config["vars"], collector={"checksum": "test"}
-        )
-        services = yaml.safe_load(rendered)["services"]
-        self.assertEqual(set(services), {"akhq", "monitoring"})
-        self.assertEqual(services["akhq"]["environment"]["AKHQ_DEFAULT_USER"], "lab-user")
-        self.assertEqual(services["akhq"]["environment"]["AKHQ_DEFAULT_PASSWORD"], "changeThisPassword")
-        expected = ",".join(h + ":9092" for h in self.values["vm"]["hosts"])
-        self.assertEqual(services["akhq"]["environment"]["BOOTSTRAP_SERVERS"], expected)
-        self.assertEqual(services["monitoring"]["environment"]["KAFKA_ADDRESSES"], expected)
+    def test_rendered_files(self):
+        self.parameters["kafka"]["config"] = {"log.retention.hours": "72", "unclean.leader.election.enable": False}
+        self.parameters["kafka"]["environmentVariables"] = ["REPLICATION_FACTOR=2", "PRICE=5$"]
+        nodes = self.render()
+        kafka = self.service(nodes["node1"], "kafka")
+        env = kafka["environment"]
+        self.assertEqual(env["VOTERS"], "1@10.0.0.1:9096,2@10.0.0.2:9096,3@10.0.0.3:9096")
+        self.assertEqual((env["BROKER_ID"], env["KRAFT_CLUSTER_ID"], env["ENABLE_SSL"]), ("1", "CLUSTER", "false"))
+        self.assertEqual((env["CONF_KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE"], env["CONF_KAFKA_LOG_RETENTION_HOURS"]), ("false", "72"))
+        self.assertEqual((env["REPLICATION_FACTOR"], env["PRICE"]), ("2", "5$$"))
+        self.assertTrue(all(isinstance(v, str) for v in env.values()), env)
+        self.assertEqual((kafka["mem_limit"], kafka["cpus"]), (2**31, 1.5))
+        self.assertEqual(kafka["labels"]["qubership.release"], nodes["node1"]["kafka"]["release"])
+        for node in nodes.values():
+            for component, release in node.items():
+                self.assertEqual([p for p in PASSWORDS.values() if p in release["files"]["compose.yaml"]], [], component)
+        self.assertEqual(self.service(nodes["node2"], "akhq")["environment"]["BOOTSTRAP_SERVERS"],
+                         "10.0.0.1:9092,10.0.0.2:9092,10.0.0.3:9092")
+        self.assertIn('listen = ":8096"', nodes["node2"]["monitoring"]["files"]["config/telegraf.conf"])
+        self.assertEqual(self.render(), nodes)      # the same values always give the same release
 
-    def test_pool_and_overrides(self):
-        pool = self.values["vm"]["hosts"] = ["ui", "metrics", "one", "two", "three"]
-        self.values["kafka"].update(hosts=pool[2:], storage={"path": "/data/k", "nodes": {"two": "/mnt/k"}})
-        self.values["akhq"] = {}
-        self.values["monitoring"] = {"host": "metrics"}
-        result = inventory(self.values, "install")["all"]
-        brokers = result["children"]["brokers"]["hosts"]
-        self.assertEqual(brokers["broker2"]["data_dir"], "/mnt/k")
-        self.assertEqual(brokers["broker1"]["data_dir"], "/data/k")
-        self.assertEqual(len(result["children"]["extras"]["hosts"]), 2)
-        aux = result["vars"]["auxiliary"]
-        self.assertEqual(aux["targets"], {"akhq": "ui", "monitoring": "metrics"})
-        self.assertEqual(aux["bootstrap"], "one:9092,two:9092,three:9092")
+    def test_additional_brokers_stay_out_of_the_quorum(self):
+        first = self.render()
+        self.site["nodes"].append({"name": "node4", "host": "10.0.0.4"})
+        self.parameters["kafka"]["replicas"] = 4
+        second = self.render()
+        self.assertEqual(second["node1"]["kafka"], first["node1"]["kafka"])
+        env = self.service(second["node4"], "kafka")["environment"]
+        self.assertEqual((env["PROCESS_ROLES"], env["BROKER_ID"]), ("broker", "4"))
 
-    def test_invalid_topology(self):
-        for change in ({"hosts": ["a", "b", "c"]}, {"replicas": 5},
-                       {"storage": {"nodes": {"bad": "/mnt/x"}, "path": "/mnt/data"}}):
-            self.setUp()
-            self.values["kafka"].update(change)
-            with self.assertRaises(ValueError):
-                inventory(self.values, "install")
+    def test_tls(self):
+        encoded = base64.b64encode(b"PEM\nEND\n").decode()
+        self.parameters["global"]["tls"] = {"enabled": True}
+        self.parameters["kafka"]["tls"] = {"certificates": {"crt": encoded, "key": encoded, "ca": encoded}}
+        nodes = self.render()
+        self.assertEqual(nodes["node1"]["kafka"]["files"]["secrets/tls/tls.key"], "PEM\nEND\n")
+        self.assertIn("./secrets/tls:/opt/kafka/tls:ro", self.service(nodes["node1"], "kafka")["volumes"])
+        self.assertEqual(self.service(nodes["node2"], "akhq")["environment"]["KAFKA_ENABLE_SSL"], "true")
+        self.assertNotIn("secrets/tls/tls.key", nodes["node2"]["akhq"]["files"])
 
-    def test_release_and_monitoring_only(self):
-        from unittest.mock import patch
-        self.values["vm"]["hosts"].append("four")
-        self.values["akhq"] = {"install": False}
-        del self.values["global"]["secrets"]["akhq"]
-        del self.values["kafka"]["dockerImage"]
-        self.values["monitoring"] = {}
-        with patch.dict("os.environ", KAFKA_VM_KAFKA_IMAGE="site/b:1", KAFKA_VM_MONITORING_IMAGE="site/m:2"):
-            config = inventory(self.values, "install")["all"]["vars"]
-        self.assertEqual(config["broker_image"], "site/b:1")
-        self.assertEqual(config["auxiliary"]["images"], {"monitoring": "site/m:2"})
-        self.assertEqual(config["auxiliary"]["targets"], {"monitoring": "k1.lab.example"})
-        self.assertNotIn("four", config["controllers"])
+    def test_assignment(self):
+        partitions = {("t", n): [1 + (n + r) % 3 for r in range(3)] for n in range(40)}
+        for brokers in ([1, 2, 3, 4], [1, 2, 3, 4, 5]):
+            wider = kafka_cluster.assign(partitions, brokers)
+            load = [sum(b in r for r in wider.values()) for b in brokers]
+            self.assertLessEqual(max(load) - min(load), 1)
+            self.assertTrue(all(len(set(r)) == 3 for r in wider.values()))
+            self.assertEqual(sum(len(set(r) - set(partitions[k])) for k, r in wider.items()), sum(load[3:]))
+            back = kafka_cluster.assign(wider, [1, 2, 3])
+            self.assertTrue(all(set(r) == {1, 2, 3} for r in back.values()))
+        self.assertEqual(kafka_cluster.assign(partitions, [1, 2, 3]), partitions)
 
-    def test_healthchecks_and_independent_services(self):
-        root = Path(__file__).parents[1] / "ansible/roles"
-        project = Template((root / "services/templates/services.yaml.j2").read_text(),
-                           undefined=StrictUndefined)
-        for component in ("akhq", "monitoring"):
-            self.setUp()
-            del self.values[component]
-            config = inventory(self.values, "install")["all"]
-            services = yaml.safe_load(project.render(**config["vars"], collector={"checksum": "abc"}))
-            self.assertEqual(set(services["services"]), {"akhq", "monitoring"} - {component})
-            for service in services["services"].values():
-                self.assertEqual(service["healthcheck"]["test"][0], "CMD")
-        broker = Template((root / "kafka/templates/compose.yaml.j2").read_text(),
-                          undefined=StrictUndefined)
-        node = config["children"]["brokers"]["hosts"]["broker1"]
-        rendered = broker.render(**node, **config["vars"], cluster_id="example")
-        check = yaml.safe_load(rendered)["services"]["kafka"]["healthcheck"]
-        self.assertIn("k1.lab.example/9092", check["test"][-1])
+    def test_names_match_helm(self):
+        """The same parameter must have the same name on Kubernetes and on VMs."""
+        charts = {"kafka": "kafka", "akhq": "kafka-service", "monitoring": "kafka-service"}
+        if not HELM.is_dir():
+            self.skipTest("no Helm charts next to vm/")
+        for component, chart in charts.items():
+            known = set(common.read(HELM / chart / "values.yaml")[component]) | {"environmentVariables", "rebalance"}
+            self.assertEqual(set(common.read(VM / "config/defaults.yaml")["parameters"][component]) - known, set(), component)
 
-    def test_both_disabled_and_legacy_image(self):
-        self.values["kafka"]["image"] = self.values["kafka"].pop("dockerImage")
-        self.values["akhq"] = self.values["monitoring"] = {"install": False}
-        settings = inventory(self.values, "services")["all"]["vars"]
-        self.assertEqual(settings["auxiliary"]["targets"], {})
-        self.assertEqual(settings["broker_image"], self.values["kafka"]["image"])
+    def test_images_have_one_set_of_names(self):
+        """product.yaml is the only place that knows the names in the descriptor."""
+        images = common.read(VM / "product.yaml")["images"]
+        self.assertEqual(set(images), set(deploy.COMPONENTS))
+        self.assertEqual(set(images), set(common.read(VM / "config/defaults.yaml")["images"]))
+
+    def test_image_takes_files_by_name(self):
+        """This directory holds private keys on developer machines."""
+        copied = [w for line in (VM / "Dockerfile").read_text().splitlines() if line.startswith("COPY ") for w in line.split()[1:-1]]
+        self.assertFalse({".", "dev-kit", "tests"} & set(copied))
+        for name in copied:
+            self.assertTrue((VM / name).exists(), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

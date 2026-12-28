@@ -1,33 +1,37 @@
-vm:
-  hosts: [k1.lab.example, k2.lab.example, k3.lab.example]
-  user: ubuntu
-global:
-  secrets:
-    kafka:
-      adminUsername: poc-admin
-      adminPassword: changeMeAdmin
-      clientUsername: poc-client
-      clientPassword: changeMeClient
-    akhq:
-      defaultUsername: poc-admin
-      defaultPassword: changeThisPassword
-kafka:
-  replicas: 3
-  # hosts: [k1.lab.example, k2.lab.example, k3.lab.example]
-  dockerImage: ghcr.io/netcracker/qubership-docker-kafka-4:main
-  heapSize: 768
-  storage:
-    path: /var/opt/kafka
-    # nodes:
-    #   k2.lab.example: /mnt/kafka
+# Copy to values.yaml. Everything that is not here has a default in defaults.yaml.
+# ${NAME} is replaced with an environment variable. You can also write a password as it is,
+# then keep the file private.
+nodes:
+  - {name: node1, host: 10.0.0.1}
+  - {name: node2, host: 10.0.0.2}
+  - {name: node3, host: 10.0.0.3}
 
-# Omit both sections for Kafka only. Each defaults to the first VM.
-akhq:
-  install: true
-  host: k2.lab.example
-  dockerImage: ghcr.io/netcracker/qubership-docker-akhq:main
+ssh:
+  user: ubuntu                    # may run sudo without a password
+  keyFile: ~/.ssh/id_rsa          # relative paths start at this file
+  # knownHostsFile: known_hosts   # without it new hosts are trusted on the first connection
 
-monitoring:
-  install: true
-  host: k2.lab.example
-  dockerImage: ghcr.io/netcracker/qubership-kafka-monitoring:main
+# registryAuth:
+#   registry.example.com: {username: robot, password: "${REGISTRY_PASSWORD}"}
+
+parameters:
+  global:
+    secrets:
+      kafka:
+        adminUsername: kafka-admin
+        adminPassword: ${KAFKA_ADMIN_PASSWORD}
+        clientUsername: kafka-client
+        clientPassword: ${KAFKA_CLIENT_PASSWORD}
+      akhq:
+        defaultUsername: admin
+        defaultPassword: ${AKHQ_PASSWORD}
+  kafka:
+    storage:
+      path: /var/opt/kafka        # an own disk, writable for UID 1000
+      # nodes: {node2: /mnt/kafka}
+    config:
+      log.retention.hours: "72"
+  akhq:
+    node: node2
+  monitoring:
+    node: node2

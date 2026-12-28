@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         component:
-          - name: qubership-kafka-vm-runner
+          - name: qubership-kafka-vm
             file: vm/Dockerfile
             context: vm
           - name: qubership-kafka-integration-tests

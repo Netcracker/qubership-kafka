@@ -1,4 +1,3 @@
-/values.yaml
 /key
 /known_hosts
 /results/
@@ -7,3 +6,6 @@
 /dev-kit/key
 /dev-kit/known_hosts
 /dev-kit/results/
+/dev-kit/site*/
+/dist/
+__pycache__/

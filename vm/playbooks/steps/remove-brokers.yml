@@ -1,0 +1,35 @@
+---
+- name: Remove brokers that left the values
+  hosts: kafka_remove
+  serial: 1
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  vars:
+    component: kafka
+    first: "{{ groups.kafka[0] }}"      # a broker that stays runs the commands
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ hostvars[first].ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Before - move its replicas to the other brokers
+      kafka_cluster:
+        action: drain
+        timeout: 21600
+        throttle: "{{ parameters.kafka.rebalance.throttle }}"
+      delegate_to: "{{ first }}"
+
+    - name: Never let its disk join the cluster again
+      ansible.builtin.copy:
+        content: "retired kafka/{{ found.broker }}\n"
+        dest: "{{ found.disk }}/.vm-installer"
+        mode: "0444"
+
+    - name: Remove
+      ansible.builtin.include_tasks: ../../common/tasks/remove.yml
+
+    - name: After - forget the broker
+      kafka_cluster:
+        action: unregister
+        broker: "{{ found.broker }}"
+      delegate_to: "{{ first }}"

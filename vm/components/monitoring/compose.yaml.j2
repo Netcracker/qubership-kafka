@@ -1,0 +1,25 @@
+ports: ["8096:8096"]
+read_only: true
+tmpfs: [/tmp]
+healthcheck:
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8096/metrics"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+environment:
+  KAFKA_SERVICE_NAME: kafka
+  KAFKA_TOTAL_BROKERS_COUNT: "{{ brokers | length }}"
+  KAFKA_ADDRESSES: "{% for b in brokers %}{{ b.host }}:9092{{ '' if loop.last else ',' }}{% endfor %}"
+  PROMETHEUS_ADDRESSES: "{% for b in brokers %}{{ b.host }}:8080{{ '' if loop.last else ',' }}{% endfor %}"
+  KAFKA_SASL_MECHANISM: SCRAM-SHA-512
+  KAFKA_ENABLE_SSL: "{{ tls | lower }}"
+  DATA_COLLECTION_INTERVAL: "{{ parameters.monitoring.dataCollectionInterval }}"
+  KAFKA_EXEC_PLUGIN_TIMEOUT: "{{ parameters.monitoring.kafkaExecPluginTimeout }}"
+  PYTHONDONTWRITEBYTECODE: "1"
+volumes:
+  - ./secrets/monitoring-pod-secrets:/etc/secrets/monitoring-pod-secrets:ro
+{% if tls %}
+  - ./secrets/tls:/tls:ro
+{% endif %}
+  - ./config/telegraf.conf:/etc/telegraf/telegraf.conf:ro

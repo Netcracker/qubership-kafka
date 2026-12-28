@@ -1,0 +1,20 @@
+---
+- name: Start brokers that are missing, broken or stopped
+  hosts: kafka
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  vars: {component: kafka}
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Start
+      ansible.builtin.include_tasks: ../../common/tasks/up.yml
+      when: full_restart != '' or todo.kafka.action == 'start'
+
+    - name: Wait until the cluster is complete
+      kafka_cluster:
+        action: in_sync
+        brokers: "{{ broker_ids + leaving_ids }}"
+      when: inventory_hostname == groups.kafka[0]

@@ -1,0 +1,24 @@
+---
+- name: Check the result
+  hosts: all
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Compare again
+      ansible.builtin.include_tasks: ../../common/tasks/compare.yml
+
+    - name: Every node matches the values
+      ansible.builtin.assert:
+        that: todo.values() | map(attribute='action') | unique | list == ['none']
+        quiet: true
+        fail_msg: "{{ inventory_hostname }} differs from the values, see the plan above"
+
+    - name: The cluster is complete and in sync
+      kafka_cluster:
+        action: in_sync
+        timeout: "{{ 60 if mode == 'verify' else 300 }}"
+      when: inventory_hostname == groups.kafka[0]

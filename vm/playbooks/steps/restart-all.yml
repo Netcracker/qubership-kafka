@@ -1,0 +1,30 @@
+---
+# Brokers with different passwords or protocols cannot talk to each other, so all of them stop
+# here and the next step starts them together.
+- name: Stop all brokers if passwords or TLS change
+  hosts: kafka
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  vars_files: [../vars.yml]
+  vars: {component: kafka}
+  module_defaults:
+    kafka_cluster: {project: "{{ components.kafka.project }}", host: "{{ ansible_host }}", brokers: "{{ broker_ids }}"}
+  tasks:
+    - name: Full restart
+      when: full_restart != ''
+      block:
+        - name: Change the passwords in the cluster
+          kafka_cluster:
+            action: set_credentials
+            credentials: "{{ credentials }}"
+          when: inventory_hostname == running[0]
+
+        # From here on the files on the nodes match the passwords in the cluster, a repeated run can go on.
+        - name: Upload the new release
+          ansible.builtin.include_tasks: ../../common/tasks/up.yml
+          vars: {start: false}
+
+        - name: Stop Kafka
+          ansible.builtin.command: docker stop {{ components.kafka.project }}-kafka-1
+          when: found.running

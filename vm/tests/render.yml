@@ -1,0 +1,18 @@
+---
+# Renders all files into a directory, without any VM. Used by test_deploy.py.
+- name: Render
+  hosts: all
+  connection: local
+  gather_facts: false
+  vars_files: [../playbooks/vars.yml]
+  vars: {cluster_id: CLUSTER}
+  tasks:
+    - name: Render the files
+      ansible.builtin.include_tasks: ../common/tasks/render.yml
+      loop: "{{ components | list | select('in', group_names) | list }}"
+      loop_control: {loop_var: component}
+    - name: Save them
+      ansible.builtin.copy:
+        content: "{{ rendered | default({}) | to_json }}"
+        dest: "{{ output }}/{{ inventory_hostname }}.json"
+        mode: "0600"

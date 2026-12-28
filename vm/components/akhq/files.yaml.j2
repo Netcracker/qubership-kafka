@@ -1,0 +1,7 @@
+secrets/akhq-pod-secrets/client-username: {{ parameters.global.secrets.kafka.clientUsername | tojson }}
+secrets/akhq-pod-secrets/client-password: {{ parameters.global.secrets.kafka.clientPassword | tojson }}
+secrets/akhq-pod-secrets/akhq_default_user: {{ parameters.global.secrets.akhq.defaultUsername | tojson }}
+secrets/akhq-pod-secrets/akhq_default_password: {{ parameters.global.secrets.akhq.defaultPassword | tojson }}
+{% if tls %}
+secrets/tls/ca.crt: {{ parameters.kafka.tls.certificates.ca | b64decode | tojson }}
+{% endif %}

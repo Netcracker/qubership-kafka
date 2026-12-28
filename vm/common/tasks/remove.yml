@@ -1,0 +1,12 @@
+---
+- name: "{{ component }}: remove the container"
+  ansible.builtin.shell: |
+    set -eu
+    ids=$(docker ps -aq --filter "label=com.docker.compose.project={{ components[component].project }}" \
+      --filter "label=com.docker.compose.service={{ component }}")
+    if [ -n "$ids" ]; then docker stop $ids && docker rm $ids; fi
+
+- name: "{{ component }}: remove its configuration"
+  ansible.builtin.file:
+    path: "{{ root }}"
+    state: absent

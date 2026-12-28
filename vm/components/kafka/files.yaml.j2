@@ -1,0 +1,11 @@
+{% set auth = parameters.global.secrets.kafka %}
+{% set certificates = parameters.kafka.tls.certificates %}
+secrets/kafka-pod-secrets/admin-username: {{ auth.adminUsername | tojson }}
+secrets/kafka-pod-secrets/admin-password: {{ auth.adminPassword | tojson }}
+secrets/kafka-pod-secrets/client-username: {{ auth.clientUsername | tojson }}
+secrets/kafka-pod-secrets/client-password: {{ auth.clientPassword | tojson }}
+{% if tls %}
+secrets/tls/tls.crt: {{ certificates.crt | b64decode | tojson }}
+secrets/tls/tls.key: {{ certificates.key | b64decode | tojson }}
+secrets/tls/ca.crt: {{ certificates.ca | b64decode | tojson }}
+{% endif %}

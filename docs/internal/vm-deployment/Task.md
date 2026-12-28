@@ -14,7 +14,7 @@ monitoring across Kubernetes and VM deployments.**
 
 ### [qubership-kafka](https://github.com/Netcracker/qubership-kafka) — Open Source
 
-This repository owns the product and the reusable VM installer. Relevant
+This repository owns the product and its VM bundle. Relevant
 directories include the following.
 
 | Directory | Responsibility |
@@ -43,37 +43,16 @@ directories include the following.
 
 Keep authentication enabled. Vault and TLS are outside the initial PoC scope.
 
-## Implementation status as of 2026-12-25
+## Implementation status as of 2026-12-28
 
-The [VM installer](../../../vm/README.md) implements component placement,
-storage configuration, cluster checks and rolling upgrades. It includes
-a Docker dev-kit, unit tests, Robot Framework smoke tests, a Grafana
-dashboard and GitHub CI configuration. See [Architecture.md](Architecture.md)
-for the diagrams and deployment flow.
-
-Place the local `values.yaml` and OpenSSH private key named `key` in
-`vm/dev-kit/`. Both files are excluded from Git. Choose one operation per run.
-
-```bash
-cd vm/dev-kit
-./deploy.sh install
-./deploy.sh verify
-./deploy.sh upgrade
-./deploy.sh services
-./deploy.sh smoke
-```
-
-## Test environment
-
-The lab has three Kafka brokers. The second VM also runs AKHQ and Monitoring.
-Tests covered the Windows dev-kit, client connectivity, broker recovery,
-a rolling restart with the same Kafka version, AKHQ and monitoring metrics.
+[vm](../../../vm/README.md) installs Kafka, AKHQ and Monitoring by itself, from an
+archive or as a Docker image. The pipeline in the separate repository
+`vm-installer` runs the same image for a site and also serves other products. See
+[Architecture](Architecture.md) and [Operations](operations.md).
 
 ## Remaining work
 
-- Review the implementation and simplify it where appropriate.
-- Test rolling upgrades between compatible Kafka versions.
-- Validate independent component placement on five live VMs.
-- Test GSF installation, pipeline upgrades and image propagation end to end.
-- Review failure handling and production readiness. Update the runbooks
-  with the results.
+- Run the pipeline end to end: gear installation, release from GitHub to a VM.
+- Test an update between two different Kafka versions.
+- Validate separate placement on five live VMs.
+- Qualify a combined broker and controller role for production load.

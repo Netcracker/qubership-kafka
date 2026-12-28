@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nodes",
+    "ssh",
+    "images",
+    "parameters"
+  ],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "host"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$",
+            "description": "must be a name like node1"
+          },
+          "host": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+            "description": "must be a host name or an IPv4 address"
+          }
+        }
+      }
+    },
+    "ssh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user"
+      ],
+      "properties": {
+        "user": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "keyFile": {
+          "type": "string"
+        },
+        "knownHostsFile": {
+          "type": "string"
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kafka": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][\\w.:/@-]*$",
+          "description": "must be a full image name"
+        },
+        "akhq": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][\\w.:/@-]*$",
+          "description": "must be a full image name"
+        },
+        "monitoring": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][\\w.:/@-]*$",
+          "description": "must be a full image name"
+        }
+      }
+    },
+    "registryAuth": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "global",
+        "kafka"
+      ],
+      "properties": {
+        "global": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secrets"
+          ],
+          "properties": {
+            "tls": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "cipherSuites": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "secrets": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kafka"
+              ],
+              "properties": {
+                "kafka": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "adminUsername": {
+                      "$ref": "#/$defs/credential"
+                    },
+                    "adminPassword": {
+                      "$ref": "#/$defs/credential"
+                    },
+                    "clientUsername": {
+                      "$ref": "#/$defs/credential"
+                    },
+                    "clientPassword": {
+                      "$ref": "#/$defs/credential"
+                    }
+                  }
+                },
+                "akhq": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "defaultUsername": {
+                      "type": "string"
+                    },
+                    "defaultPassword": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "kafka": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "install": {
+              "const": true,
+              "description": "must be true, AKHQ and Monitoring need Kafka"
+            },
+            "replicas": {
+              "type": "integer",
+              "minimum": 3,
+              "description": "must be 3 or more, the first three nodes are also controllers"
+            },
+            "heapSize": {
+              "type": "integer",
+              "minimum": 256
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            },
+            "storage": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "nodes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "terminationGracePeriod": {
+              "type": "integer",
+              "minimum": 30
+            },
+            "rebalance": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "throttle": {
+                  "type": "integer",
+                  "minimum": 100000
+                }
+              }
+            },
+            "tls": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "certificates": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "crt": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "ca": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "environmentVariables": {
+              "$ref": "#/$defs/environmentVariables"
+            },
+            "nodes": {
+              "$ref": "#/$defs/nodes"
+            }
+          }
+        },
+        "akhq": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "install": {
+              "type": "boolean"
+            },
+            "kafkaPollTimeout": {
+              "type": "integer"
+            },
+            "enableAccessLog": {
+              "type": "boolean"
+            },
+            "heapSize": {
+              "type": "integer"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            },
+            "environmentVariables": {
+              "$ref": "#/$defs/environmentVariables"
+            },
+            "node": {
+              "type": "string"
+            }
+          }
+        },
+        "monitoring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "install": {
+              "type": "boolean"
+            },
+            "dataCollectionInterval": {
+              "type": "string",
+              "pattern": "^[0-9]+s$"
+            },
+            "kafkaExecPluginTimeout": {
+              "type": "string",
+              "pattern": "^[0-9]+s$"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            },
+            "environmentVariables": {
+              "$ref": "#/$defs/environmentVariables"
+            },
+            "node": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "akhq"
+            ],
+            "properties": {
+              "akhq": {
+                "required": [
+                  "install"
+                ],
+                "properties": {
+                  "install": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "global": {
+                "properties": {
+                  "secrets": {
+                    "required": [
+                      "akhq"
+                    ],
+                    "properties": {
+                      "akhq": {
+                        "required": [
+                          "defaultUsername",
+                          "defaultPassword"
+                        ],
+                        "properties": {
+                          "defaultUsername": {
+                            "$ref": "#/$defs/credential"
+                          },
+                          "defaultPassword": {
+                            "$ref": "#/$defs/credential"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "global": {
+                "required": [
+                  "tls"
+                ],
+                "properties": {
+                  "tls": {
+                    "required": [
+                      "enabled"
+                    ],
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kafka": {
+                "properties": {
+                  "tls": {
+                    "properties": {
+                      "certificates": {
+                        "properties": {
+                          "crt": {
+                            "minLength": 1,
+                            "description": "is required with TLS, base64"
+                          },
+                          "key": {
+                            "minLength": 1,
+                            "description": "is required with TLS, base64"
+                          },
+                          "ca": {
+                            "minLength": 1,
+                            "description": "is required with TLS, base64"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "credential": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "description": "must be set, use letters, digits, dot, underscore or hyphen"
+    },
+    "environmentVariables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^=]+=",
+        "description": "must look like NAME=value"
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "memory": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

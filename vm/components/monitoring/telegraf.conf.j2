@@ -1,0 +1,13 @@
+[agent]
+  interval = "{{ parameters.monitoring.dataCollectionInterval }}"
+  flush_interval = "5s"
+  omit_hostname = true
+
+[[inputs.exec]]
+  commands = ["python3 /opt/kafka-monitoring/exec-scripts/kafka_metric.py"]
+  timeout = "{{ parameters.monitoring.kafkaExecPluginTimeout }}"
+  data_format = "influx"
+
+[[outputs.prometheus_client]]
+  listen = ":8096"
+  expiration_interval = "60s"

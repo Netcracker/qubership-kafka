@@ -1,21 +1,18 @@
 """External SCRAM round trip. Run only on the disposable VM lab."""
 
-from pathlib import Path
+import base64
 import sys
 import time
 import uuid
 
-import yaml
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from deploy import broker_hosts
+from site_values import Site
 from confluent_kafka import Consumer, KafkaException, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
 
 
-def smoke(values):
-    credentials = values["global"]["secrets"]["kafka"]
-    servers = [f"{h}:9092" for h in broker_hosts(values)]
+def smoke(site):
+    credentials = site.secrets["kafka"]
+    servers = [f"{h}:9092" for h in site.brokers]
     config = {
         "bootstrap.servers": ",".join(servers),
         "security.protocol": "SASL_PLAINTEXT",
@@ -23,12 +20,15 @@ def smoke(values):
         "sasl.username": credentials["clientUsername"],
         "sasl.password": credentials["clientPassword"],
     }
+    if site.tls:
+        ca = base64.b64decode(site.parameters["kafka"]["tls"]["certificates"]["ca"]).decode()
+        config.update({"security.protocol": "SASL_SSL", "ssl.ca.pem": ca})
     admin = AdminClient(config)
     metadata = admin.list_topics(timeout=10)
     assert {f"{b.host}:{b.port}" for b in metadata.brokers.values()} == set(servers)
     for server in servers:
         direct = AdminClient({**config, "bootstrap.servers": server})
-        assert len(direct.list_topics(timeout=8).brokers) == 3
+        assert len(direct.list_topics(timeout=8).brokers) == len(servers)
     topic = "qubership.vm.smoke"
     if topic not in metadata.topics:
         admin.create_topics([NewTopic(topic, 3, 3)], request_timeout=15)[topic].result()
@@ -65,4 +65,4 @@ def smoke(values):
 
 
 if __name__ == "__main__":
-    smoke(yaml.safe_load(Path(sys.argv[1]).read_text()))
+    smoke(Site(sys.argv[1]))
