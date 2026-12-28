@@ -16,7 +16,7 @@ flowchart LR
 | --- | --- |
 | `qubership-kafka-vm-<version>.zip` | [vm/dev-kit/package.sh](../../../vm/dev-kit/package.sh) in the release workflow |
 | `ghcr.io/netcracker/qubership-kafka-vm:<version>` | [vm/Dockerfile](../../../vm/Dockerfile) with the other images |
-| Descriptor `kafka-vm` | `kafka-service`, jobs `build kafka vm manifest` and `build kafka vm release manifest` |
+| Descriptor `kafka-vm` | `kafka-service`, job `build kafka vm manifest` |
 
 The descriptor is separate from the ones for Kubernetes and contains only what the
 VMs need:
@@ -33,8 +33,9 @@ VMs need:
 ## Release checklist
 
 1. The ZIP is on the release page. Its `config/defaults.yaml` names the images of this release.
-2. All four images in the descriptor have the release tag, not `main`. ci-tools
-   replaces a tag that does not exist with `main` and does not fail.
+2. The job `build kafka vm manifest` in the tag pipeline of `kafka-service` is green. It fails
+   if one of the four images has no release tag. Its log and `kafka-vm.properties` name the
+   version of the descriptor.
 3. On the site, put the link to the descriptor into
    `<environment>/applications/kafka/version.yaml` and run the pipeline.
 
