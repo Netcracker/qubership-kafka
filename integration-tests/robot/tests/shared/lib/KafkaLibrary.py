@@ -81,14 +81,30 @@ class KafkaLibrary(object):
             TLS_KEY_PATH if kafka_enable_ssl and os.path.exists(TLS_KEY_PATH) else None
         self.builtin = BuiltIn()
 
-    def create_kafka_producer(self):
+    def __apply_sasl_configs(self, configs, username=None, password=None):
+        """
+        Adds SASL settings to ``configs``. Explicit credentials are used only if both username and password
+        are specified, otherwise the library credentials are used.
+        """
+        if not username or not password:
+            username, password = self._kafka_username, self._kafka_password
+        if username and password:
+            configs['sasl_mechanism'] = 'SCRAM-SHA-512'
+            configs['sasl_plain_username'] = username
+            configs['sasl_plain_password'] = password
+        return configs
+
+    def create_kafka_producer(self, username=None, password=None):
         """
         Creates Kafka producer. If security is enabled, received credentials are used.
         *Args:*\n
+            _username_ (str) - optional SASL username to use instead of the default one;\n
+            _password_ (str) - optional SASL password to use instead of the default one;\n
         *Returns:*\n
             Producer - Kafka producer
         *Example:*\n
             | Create Kafka Producer |
+            | Create Kafka Producer | username=ns_user | password=secret |
         """
         producer = None
         try:
@@ -98,25 +114,25 @@ class KafkaLibrary(object):
             configs['request_timeout_ms'] = 90000
             configs['connections_max_idle_ms'] = 1000000
             configs['acks'] = 'all'
-            if self._kafka_username and self._kafka_password:
-                configs['sasl_mechanism'] = 'SCRAM-SHA-512'
-                configs['sasl_plain_username'] = self._kafka_username
-                configs['sasl_plain_password'] = self._kafka_password
+            self.__apply_sasl_configs(configs, username, password)
             producer = KafkaProducer(**configs)
             logger.debug("Kafka producer is created.")
         except Exception as e:
             self.builtin.fail(f'Exception while connecting to Kafka: {e}')
         return producer
 
-    def create_kafka_consumer(self, topic_name):
+    def create_kafka_consumer(self, topic_name, username=None, password=None):
         """
         Creates Kafka consumer. If security is enabled, received credentials are used.
         *Args:*\n
             _topic_name_ (str) - name of topic;\n
+            _username_ (str) - optional SASL username to use instead of the default one;\n
+            _password_ (str) - optional SASL password to use instead of the default one;\n
         *Returns:*\n
             Consumer - Kafka consumer
         *Example:*\n
             | Create Kafka Consumer | consumer-producer-tests-topic |
+            | Create Kafka Consumer | ns-topic | username=ns_user | password=secret |
         """
         consumer = None
         try:
@@ -126,10 +142,7 @@ class KafkaLibrary(object):
             configs['group_id'] = f'{topic_name}-group-{time.time()}'
             configs['request_timeout_ms'] = 90000
             configs['connections_max_idle_ms'] = 1000000
-            if self._kafka_username and self._kafka_password:
-                configs['sasl_mechanism'] = 'SCRAM-SHA-512'
-                configs['sasl_plain_username'] = self._kafka_username
-                configs['sasl_plain_password'] = self._kafka_password
+            self.__apply_sasl_configs(configs, username, password)
             consumer = KafkaConsumer(topic_name, **configs)
             logger.debug("Kafka consumer is created.")
         except Exception as e:
@@ -206,6 +219,17 @@ class KafkaLibrary(object):
         if consumer is not None:
             consumer.unsubscribe()
             consumer.close()
+
+    def close_kafka_producer(self, producer):
+        """
+        Closes necessary Kafka producer.
+        *Args:*\n
+             _producer_ (Producer) - Kafka producer to close;\n
+        *Example:*\n
+            | Close Kafka Producer | producer |
+        """
+        if producer is not None:
+            producer.close()
 
     def create_test_message(self):
         """

@@ -39,4 +39,23 @@ rules:
     verbs:
       - get
       - list
+  {{- if .Values.operator.kafkaUserConfigurator.enabled }}
+  - apiGroups:
+      - {{ .Values.operator.apiGroup }}
+    resources:
+      - kafkausers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - delete
+  {{- end }}
 {{- end }}
