@@ -134,5 +134,29 @@ class SaslConfigsTest(KafkaLibraryTest):
         self.assertTrue(kwargs['group_id'].startswith('topic-group-'))
 
 
+class ConsumeMessageTest(KafkaLibraryTest):
+
+    def test_subscribes_when_not_subscribed(self):
+        consumer = mock.Mock()
+        consumer.subscription.return_value = None
+        consumer.poll.return_value = {'tp': ['record']}
+        self.assertEqual("{'tp': ['record']}", self.library.consume_message(consumer, 'topic-1'))
+        consumer.subscribe.assert_called_once_with(['topic-1'])
+
+    def test_does_not_resubscribe_to_same_topic(self):
+        consumer = mock.Mock()
+        consumer.subscription.return_value = {'topic-1'}
+        consumer.poll.return_value = {}
+        self.assertEqual('', self.library.consume_message(consumer, 'topic-1'))
+        consumer.subscribe.assert_not_called()
+
+    def test_resubscribes_when_topic_changes(self):
+        consumer = mock.Mock()
+        consumer.subscription.return_value = {'topic-1'}
+        consumer.poll.return_value = {}
+        self.library.consume_message(consumer, 'topic-2')
+        consumer.subscribe.assert_called_once_with(['topic-2'])
+
+
 if __name__ == '__main__':
     unittest.main()

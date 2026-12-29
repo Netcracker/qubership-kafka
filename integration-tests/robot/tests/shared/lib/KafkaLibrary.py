@@ -63,7 +63,7 @@ class KafkaLibrary(object):
                 bootstrap_servers = f'{host}:{port}'
         self._common_configs = {
             'bootstrap_servers': bootstrap_servers.split(','),
-            'api_version': (2, 7, 1)
+            'api_version': (2, 7)
         }
         kafka_enable_ssl = _str2bool(enable_ssl)
         security_protocol = 'SSL' if kafka_enable_ssl else 'PLAINTEXT'
@@ -290,7 +290,8 @@ class KafkaLibrary(object):
         *Example:*\n
             | Consume Message | consumer |
         """
-        consumer.subscribe([topic_name])
+        if consumer.subscription() != {topic_name}:
+            consumer.subscribe([topic_name])
         last_error = None
         for attempt in range(1, retries + 1):
             try:
