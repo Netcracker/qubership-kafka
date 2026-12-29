@@ -37,7 +37,7 @@ VMs need:
    if one of the four images has no release tag. Its log and `kafka-vm.properties` name the
    version of the descriptor.
 3. On the site, put the link to the descriptor into
-   `<environment>/applications/kafka/version.yaml` and run the pipeline.
+   `environments/<environment>/applications/kafka/version.yaml` and run the pipeline.
 
 ## Try a change before a release
 
