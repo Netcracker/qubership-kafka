@@ -1,0 +1,73 @@
+# Upgrade with different parameters (KAFKA-TC-0053).
+# Values in <angle brackets> are environment-specific: set them before the run.
+# Job flags: DEPLOY_W_HELM=true, ESCAPE_SEQUENCE=true
+global:
+  name: kafka
+  secrets:
+    kafka:
+      adminUsername: <secrets-kafka-adminusername>
+      adminPassword: <secrets-kafka-adminpassword>
+      clientUsername: <secrets-kafka-clientusername>
+      clientPassword: <secrets-kafka-clientpassword>
+      zookeeperClientUsername: <secrets-kafka-zookeeperclientusername>
+      zookeeperClientPassword: <secrets-kafka-zookeeperclientpassword>
+    akhq:
+      defaultUsername: <secrets-akhq-defaultusername>
+      defaultPassword: <secrets-akhq-defaultpassword>
+    backupDaemon:
+      username: <secrets-backupdaemon-username>
+      password: <secrets-backupdaemon-password>
+kafka:
+  install: true
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+          - key: component
+            operator: In
+            values:
+            - kafka
+        topologyKey: kubernetes.io/hostname
+  replicas: 3
+  storage:
+    size: 1Gi
+    className:
+    - csi-cinder-sc-delete
+  zookeeperConnect: zookeeper.zookeeper-service:2181
+  securityContext:
+    runAsUser: 1000
+    fsGroup: 1000
+  resources:
+    requests:
+      cpu: 51m
+      memory: 301Mi
+    limits:
+      cpu: 401m
+      memory: 801Mi
+monitoring:
+  install: true
+  securityContext:
+    runAsUser: 1000
+akhq:
+  install: true
+  ingress:
+    host: <ingress-host>
+backupDaemon:
+  install: true
+  storage: 1Gi
+  storageClass: csi-cinder-sc-delete
+  securityContext:
+    runAsUser: 1000
+    fsGroup: 1000
+  resources:
+    requests:
+      memory: 61Mi
+      cpu: 31m
+    limits:
+      memory: 251Mi
+      cpu: 201m
+integrationTests:
+  install: true
+  waitForResult: true
+  tags: kafkaNOTkafka_haORkafka_images

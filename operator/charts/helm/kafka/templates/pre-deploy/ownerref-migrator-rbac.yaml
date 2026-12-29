@@ -11,7 +11,7 @@ metadata:
     "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
 rules:
   - apiGroups: ["apps"]
-    resources: ["deployments","statefulsets"]
+    resources: ["deployments"]
     verbs: ["get","list","patch","update"]
   - apiGroups: [""]
     resources: ["configmaps","secrets","services","persistentvolumeclaims"]

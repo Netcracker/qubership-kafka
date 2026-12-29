@@ -37,7 +37,7 @@ spec:
               # Config
               KUBECTL="kubectl"
               NS="{{ .Release.Namespace }}"
-              RESOURCES="${RESOURCES:-deployments,statefulsets,configmaps,secrets,services,persistentvolumeclaims}"
+              RESOURCES="${RESOURCES:-deployments,configmaps,secrets,services,persistentvolumeclaims}"
               SELECTOR="{{ .Values.groupMigration.labelSelector }}"
               OLD_GROUP="{{ .Values.groupMigration.oldGroupPrefix }}"
 
