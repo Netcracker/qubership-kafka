@@ -34,7 +34,7 @@ Run a subset with `robot -i <tag>`.
 | `lifecycle/image_tests/image_tests.robot` | `kafka_images` | Image tags of the resources listed in `MONITORED_IMAGES` match the expected tags | `MONITORED_IMAGES` is set |
 | `security/password_change/password_change.robot` | `kafka_password_change` | Client password change | `OS_URL` is set, `EXTERNAL_KAFKA` is not defined, Kafka is managed by the operator, and `KAFKA_DISABLE_SECURITY` is not `true` |
 | `topic-management/rebalance_topic/rebalance_topic.robot` | `rebalance` | Rebalance a topic's replicas | `EXTERNAL_KAFKA` is not defined. At run time the test passes without running if the cluster has fewer than 3 brokers |
-| `security/kafka_user/kafka_user.robot` | `kafka_user` | `KafkaUser` CR processing: generated and pre-created secret, SCRAM user, ACLs, produce/consume with generated credentials | The KafkaUser configurator is enabled and `KAFKA_DISABLE_SECURITY` is not `true` |
+| `security/kafka_user/kafka_user.robot` | `domain:security`, `kafka_user` | `KafkaUser` CR processing: generated and pre-created secret, SCRAM user, ACLs, produce/consume with generated credentials | The KafkaUser configurator is enabled and `KAFKA_DISABLE_SECURITY` is not `true` |
 
 Each folder with a `tags_exclusion.py` defines which tags are excluded when prerequisites are missing.
 For example, `acl` and `acl_backup` are excluded without identity provider settings, `domain:backup` without

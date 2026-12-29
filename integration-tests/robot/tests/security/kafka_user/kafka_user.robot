@@ -11,6 +11,7 @@ ${OPERATION_RETRY_COUNT}            3x
 ${OPERATION_RETRY_INTERVAL}         3s
 
 *** Settings ***
+Metadata  Capability  security/users
 Library  Collections
 Library  String
 Resource  ../../shared/keywords.robot
@@ -103,7 +104,8 @@ Cleanup Kafka User And Topic
 
 *** Test Cases ***
 Create And Delete Kafka User With Connection Properties
-    [Tags]  kafka  kafka_user  kafka_user_connection_properties
+    [Tags]  id:KAFKA-TC-0063  domain:security  kafka  kafka_user  kafka_user_connection_properties
+    ...  spec:security/users/generated-credentials/secret-is-generated
     ${topic_name}=  Set Variable  %{KAFKA_OS_PROJECT}-${resource_name}-topic
     &{config}=  Get Configuration  ${resource_secret_name}
     Create Kafka User  ${resource_name}  ${config}
@@ -131,7 +133,7 @@ Create And Delete Kafka User With Connection Properties
     [Teardown]  Cleanup Kafka User And Topic  ${resource_name}  ${resource_secret_name}  ${topic_name}
 
 Create Kafka User With Connection URI
-    [Tags]  kafka  kafka_user  kafka_user_connection_uri
+    [Tags]  id:KAFKA-TC-0066  domain:security  kafka  kafka_user  kafka_user_connection_uri
     &{config}=  Get Configuration  ${resource_secret_name}  format=${CONNECTION_URI_FORMAT}
     Create Kafka User  ${resource_name}  ${config}
     ${status}=  Check Kafka User Status With Retry  ${resource_name}  ${SUCCESS_STATE}
@@ -145,7 +147,8 @@ Create Kafka User With Connection URI
     [Teardown]  Cleanup Kafka User  ${resource_name}  ${resource_secret_name}
 
 Create Kafka User With Pre-Created Secret
-    [Tags]  kafka  kafka_user  kafka_user_pre_created_secret
+    [Tags]  id:KAFKA-TC-0064  domain:security  kafka  kafka_user  kafka_user_pre_created_secret
+    ...  spec:security/users/user-creation/user-from-a-pre-created-secret
     ${topic_name}=  Set Variable  %{KAFKA_OS_PROJECT}-${resource_name}-topic
     ${username}=  Set Variable  %{KAFKA_OS_PROJECT}_${resource_name}
     ${password}=  Generate Random String  16  [LETTERS][NUMBERS]
@@ -163,7 +166,8 @@ Create Kafka User With Pre-Created Secret
     [Teardown]  Cleanup Kafka User And Topic  ${resource_name}  ${resource_secret_name}  ${topic_name}
 
 Create Kafka User Without Existing Secret
-    [Tags]  kafka  kafka_user  kafka_user_without_secret
+    [Tags]  id:KAFKA-TC-0065  domain:security  kafka  kafka_user  kafka_user_without_secret
+    ...  spec:security/users/user-creation/missing-secret-fails-the-resource
     &{config}=  Get Configuration  ${resource_secret_name}  generate=${False}
     Create Kafka User  ${resource_name}  ${config}
     ${status}=  Check Kafka User Status With Retry  ${resource_name}  ${FAILURE_STATE}

@@ -56,7 +56,7 @@ Topic Is Created With Requested Partitions
 ## Tags
 
 | Tag | Rule | Examples |
-|---|---|---|
+| --- | --- | --- |
 | `id:KAFKA-TC-NNNN` | Exactly one | `id:KAFKA-TC-0042` |
 | `manual` | On manual test cases only | `manual` |
 | `pipeline` | On test cases covered by e2e deployment pipelines only; never together with `manual` | `pipeline` |
@@ -72,6 +72,7 @@ Tags are lowercase `snake_case`. The `key:value` form is used only for `id:`, `d
 `test:retry(N)`, which the RetryFailed listener reads to rerun a flaky test.
 
 **Slug rule for `spec:` tags:**
+
 1. Take the requirement or scenario name and lowercase it.
 2. Replace every run of characters other than `a-z` and `0-9` with one hyphen.
 3. Trim hyphens at both ends.
@@ -148,6 +149,7 @@ Clean Install Of Latest Sprint Release
 
 - **In regular runs:** run with `--skip pipeline` (together with `--skip manual`).
 - **To list them:** `robot -i pipeline --dryrun`.
+
 ## Deprecated test cases
 
 A test case whose scheme is no longer used is kept, not deleted, so its ID is never reused and the history of
