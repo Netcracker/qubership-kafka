@@ -1,4 +1,4 @@
-FROM telegraf:1.40.2-alpine
+FROM telegraf:1.40.4-alpine
 
 ENV KMM_MONITORING_HOME=/opt/kafka-mirror-maker-monitoring \
     MONITORING_LOGS=/tmp/monitoring/logs

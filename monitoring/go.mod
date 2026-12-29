@@ -1,6 +1,6 @@
 module mod
 
-go 1.27.1
+go 1.27.4
 
 require github.com/segmentio/kafka-go v0.4.51
 

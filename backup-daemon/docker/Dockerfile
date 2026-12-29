@@ -1,4 +1,4 @@
-FROM ghcr.io/netcracker/qubership-backup-daemon-go:0.1.28
+FROM ghcr.io/netcracker/qubership-backup-daemon-go:0.1.32
 
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_BACKUP=/opt/kafka/backup-storage
@@ -18,6 +18,7 @@ RUN set -x \
     py3-requests \
     py3-pip \
     && if pip3 install --help | grep -q -- '--break-system-packages'; then PIP_BREAK_FLAG='--break-system-packages'; else PIP_BREAK_FLAG=''; fi \
+    && pip3 install --no-cache-dir ${PIP_BREAK_FLAG} --upgrade pip==26.2.2 \
     && pip3 install --no-cache-dir ${PIP_BREAK_FLAG} setuptools \
     && pip3 install --no-cache-dir ${PIP_BREAK_FLAG} -r ${KAFKA_HOME}/requirements.txt \
     && rm -rf /var/cache/apk/*
