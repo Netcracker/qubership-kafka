@@ -1,0 +1,101 @@
+# Clean install with Consul integration, KRaft and Cruise Control (KAFKA-TC-0042).
+# Values in <angle brackets> are environment-specific: set them before the run.
+# Job flags: CUSTOM_RESOURCE_NAME=kafka, DEPLOY_W_HELM=true, ENABLE_MIGRATION=true, ESCAPE_SEQUENCE=true
+global:
+  skipNamespaceValidation: true
+  waitForPodsReady: true
+  secrets:
+    kafka:
+      disableSecurity: false
+      adminUsername: <secrets-kafka-adminusername>
+      adminPassword: <secrets-kafka-adminpassword>
+      clientUsername: <secrets-kafka-clientusername>
+      clientPassword: <secrets-kafka-clientpassword>
+    monitoring:
+      prometheusUsername: <secrets-monitoring-prometheususername>
+      prometheusPassword: <secrets-monitoring-prometheuspassword>
+    akhq:
+      defaultUsername: <secrets-akhq-defaultusername>
+      defaultPassword: <secrets-akhq-defaultpassword>
+    backupDaemon:
+      username: <secrets-backupdaemon-username>
+      password: <secrets-backupdaemon-password>
+      s3:
+        keyId: <backupdaemon-s3-keyid>
+        keySecret: <backupdaemon-s3-keysecret>
+    cruiseControl:
+      adminUsername: <secrets-cruisecontrol-adminusername>
+      adminPassword: <secrets-cruisecontrol-adminpassword>
+      viewerUsername: <secrets-cruisecontrol-viewerusername>
+      viewerPassword: <secrets-cruisecontrol-viewerpassword>
+    integrationTests:
+      prometheus:
+        user: <integrationtests-prometheus-user>
+        password: <integrationtests-prometheus-password>
+      consul:
+        token: <integrationtests-consul-token>
+operator:
+  kafkaUserConfigurator:
+    enabled: true
+    secretCreatingEnabled: true
+    watchNamespace: kafka-service
+kafka:
+  install: true
+  heapSize: 256
+  replicas: 3
+  resources:
+    requests:
+      cpu: 50m
+      memory: 350Mi
+    limits:
+      cpu: 500m
+      memory: 800Mi
+  securityContext:
+    fsGroup: 1000
+  storage:
+    size: 5Gi
+    className:
+    - csi-cinder-sc-delete
+  ccMetricReporterEnabled: false
+  kraft:
+    enabled: true
+  consulDiscovery: true
+  consulAclEnabled: true
+cruiseControl:
+  install: true
+  ingress:
+    host: <ingress-host>
+  ui:
+    enabled: true
+monitoring:
+  install: true
+  serviceMonitor:
+    jmxScrapeTimeout: 30s
+  securityContext:
+    runAsUser: 1000
+akhq:
+  install: true
+  ingress:
+    host: <ingress-host>
+  securityContext:
+    runAsUser: 1000
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 200m
+    limits:
+      memory: 256Mi
+      cpu: 400m
+  kafkaPollTimeout: 10000
+  enableAccessLog: false
+integrationTests:
+  install: true
+  service:
+    name: kafka-integration-tests-runner
+  waitForResult: true
+  timeout: 1500
+  tags: kafka
+  prometheusUrl: <integrationtests-prometheusurl>
+  url: <integrationtests-url>
+  consulHost: consul-server.consul-service
+  consulPort: 8500
