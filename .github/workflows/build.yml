@@ -5,37 +5,27 @@ on:
   push:
     branches: ['**']
     paths-ignore:
-      - "docs/**"
-      - "CODE-OF-CONDUCT.md"
-      - "CONTRIBUTING.md"
       - "LICENSE"
-      - "README.md"
-      - "SECURITY.md"
-      - "agent-packages/**"
       - ".agents/**"
       - ".claude/**"
       - ".codex/**"
       - ".cursor/**"
-      - ".github/instructions/**"
   pull_request:
     types: [opened, synchronize, reopened]
     paths-ignore:
-      - "docs/**"
-      - "CODE-OF-CONDUCT.md"
-      - "CONTRIBUTING.md"
       - "LICENSE"
-      - "README.md"
-      - "SECURITY.md"
-      - "agent-packages/**"
       - ".agents/**"
       - ".claude/**"
       - ".codex/**"
       - ".cursor/**"
-      - ".github/instructions/**"
   release:
     types: [created]
   workflow_dispatch:
     inputs:
+      full_scan:
+        description: "Lint the full checkout with Super-Linter"
+        type: boolean
+        default: false
       publish_docker:
         description: "Publish image to ghcr.io"
         type: boolean
@@ -76,6 +66,7 @@ jobs:
     permissions:
       contents: read
     with:
+      full_scan: ${{ inputs.full_scan || false }}
       skill-paths: agent-packages/troubleshoot-kafka/.apm/skills
       helm-template-extra-args: "--api-versions gateway.networking.k8s.io/v1 --api-versions networking.k8s.io/v1/Ingress --api-versions policy/v1/PodDisruptionBudget"
 
