@@ -121,7 +121,7 @@ The following topics are covered in this chapter:
 * [Frequently Asked Questions](#frequently-asked-questions)
   * [What to do if a Kubernetes version is upgraded before application?](#what-to-do-if-a-kubernetes-version-is-upgraded-before-application)
   * [Deploy job failed with status check but application works fine](#deploy-job-failed-with-status-check-but-application-works-fine)
-  * [Deploy job failed with unknown fields in kafkaservices.qubership.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesqubershipcom)
+  * [Deploy job failed with unknown fields in kafkaservices.netcracker.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesnetcrackercom)
   * [Deploy job failed with some error in templates](#deploy-job-failed-with-some-error-in-templates)
   * [How to deploy several Kafka clusters with one ZooKeeper](#how-to-deploy-several-kafka-clusters-with-one-zookeeper)
 <!-- TOC -->
@@ -251,7 +251,7 @@ Install and upgrade the applications in this order:
 4. `kafka-services`
 
 A CRD and the application that uses it must be the same version. A version mismatch makes the operator send a CR that the installed schema rejects, which surfaces as CR
-apply and validation errors — see [Deploy job failed with unknown fields in kafkaservices.qubership.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesqubershipcom).
+apply and validation errors — see [Deploy job failed with unknown fields in kafkaservices.netcracker.com](#deploy-job-failed-with-unknown-fields-in-kafkaservicesnetcrackercom).
 
 Two deviations from this order are supported:
 
@@ -306,9 +306,13 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
     ```yaml
     rules:
       - apiGroups:
-          - qubership.com
+          - netcracker.com
         resources:
-          - "*"
+          - kafkas
+          - kafkaservices
+          - kafkausers
+          - kmmconfigs
+          - akhqconfigs
         verbs:
           - create
           - get
@@ -317,6 +321,28 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
           - update
           - watch
           - delete
+      - apiGroups:
+          - netcracker.com
+        resources:
+          - kafkas/status
+          - kafkaservices/status
+          - kafkausers/status
+          - kmmconfigs/status
+          - akhqconfigs/status
+        verbs:
+          - get
+          - update
+          - patch
+      - apiGroups:
+          - netcracker.com
+        resources:
+          - kafkas/finalizers
+          - kafkaservices/finalizers
+          - kafkausers/finalizers
+          - kmmconfigs/finalizers
+          - akhqconfigs/finalizers
+        verbs:
+          - update
       - apiGroups:
           - ""
         resources:
@@ -371,17 +397,6 @@ To avoid using `cluster-wide` rights during the deployment, the following condit
           - events
         verbs:
           - create
-      - apiGroups:
-          - apps
-        resources:
-          - statefulsets
-        verbs:
-          - create
-          - delete
-          - get
-          - list
-          - patch
-          - update
       - apiGroups:
           - networking.k8s.io
         resources:
@@ -442,7 +457,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
   kind: ClusterRoleBinding
   apiVersion: rbac.authorization.k8s.io/v1
   metadata:
-    name: token-review-crb-NAMESPACE
+    name: token-review-kafka-crb-NAMESPACE
   subjects:
     - kind: ServiceAccount
       name: kafka-service-operator
@@ -507,7 +522,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     rules:
       - apiGroups: ["apiextensions.k8s.io"]
         resources: ["customresourcedefinitions"]
-        verbs: ["get", "create", "patch"]
+        verbs: ["get", "create", "update"]
     ```
 
 * If `operator.kmmConfiguratorEnabled` is set to `true` the following grants should be provided for the `ClusterRole` of deployment user:
@@ -515,7 +530,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kmmconfigs
         - kmmconfigs/status
@@ -540,7 +555,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - akhqconfigs
         - akhqconfigs/status
@@ -566,7 +581,7 @@ If it is not possible to provide them to the deployment user, you have to apply 
     ```yaml
     rules:
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kafkausers
         - kafkausers/status
@@ -580,10 +595,13 @@ If it is not possible to provide them to the deployment user, you have to apply 
     - apiGroups:
         - ""
       resources:
-        - configmaps
+        - secrets
       verbs:
+        - get
         - list
         - watch
+        # only if operator.kafkaUserConfigurator.secretCreatingEnabled is true
+        - create
     ```
 
 * If `kafka.getRacksFromNodeLabels` is set to `true` the following grants should be provided for the `ClusterRole` of deployment user:
@@ -624,7 +642,7 @@ need to create that resources before running deploy job.
   rules:
   #kafkaUserConfigurator permissions
     - apiGroups:
-        - qubership.com
+        - netcracker.com
       resources:
         - kafkausers
         - kafkausers/status
@@ -714,9 +732,9 @@ need to create that resources before running deploy job.
       resources:
         - customresourcedefinitions
       resourceNames: 
-        - "kafkausers.qubership.com"
-        - "akhqconfigs.qubership.com"
-        - "kmmconfigs.qubership.com"
+        - "kafkausers.netcracker.com"
+        - "akhqconfigs.netcracker.com"
+        - "kmmconfigs.netcracker.com"
   ```
 
 * Cluster Role Binding:
@@ -1908,6 +1926,12 @@ You can use the following tags:
         * `acl_read_deny` tag runs `Test Producing And Consuming Data With Deny Type Of ACL` test.
         * `acl_by_ip` tag runs `Test Producing And Consuming Data With Deny Type Of ACL By IP` test.
     * `acl_backup` tag runs `Full Backup And Restore ACL` test.
+    * `kafka_user` tag runs all tests connected to `KafkaUser` custom resource scenarios. These tests are executed only if
+        `operator.kafkaUserConfigurator.enabled` is `true` and Kafka security is enabled:
+        * `kafka_user_connection_properties` tag runs `Create And Delete Kafka User With Connection Properties` test.
+        * `kafka_user_connection_uri` tag runs `Create Kafka User With Connection URI` test.
+        * `kafka_user_pre_created_secret` tag runs `Create Kafka User With Pre-Created Secret` test.
+        * `kafka_user_without_secret` tag runs `Create Kafka User Without Existing Secret` test.
     * `prometheus` tag runs all tests connected to Prometheus scenarios:
         * `kafka_prometheus_alert` tag runs all tests connected to Kafka and Prometheus scenarios:
             * `kafka_is_degraded_alert` tag runs `Kafka Is Degraded Alert` test.
@@ -1949,7 +1973,7 @@ You can use the following tags:
 | backupDaemon.tls.secretName                                   | string  | no        | {name}-backup-daemon-tls-secret, where `{name}` is the value of `global.name` | The secret that contains SSL certificates. It is required if ssl.enabled parameter is set to `true`.                                                                                                                                                                                                                                                                                                                                                          |
 | backupDaemon.tls.subjectAlternativeName.additionalDnsNames    | list    | no        | []                                                                            | The list of additional DNS names to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka DRD for external clients is enabled, DNS names from externalHostNames parameter must be specified in here .                                                                                                                                                                                                                       |
 | backupDaemon.tls.subjectAlternativeName.additionalIpAddresses | list    | no        | []                                                                            | The list of additional IP addresses to be added to the "Subject Alternative Name" field of SSL certificate. If access to Kafka DRD for external clients is enabled, IP addresses from externalHostNames parameter must be specified in here.                                                                                                                                                                                                                  |
-| backupDaemon.storage                                          | string  | no        | 1Gi                                                                           | Parameter should be set to the disk size of the attached volume.                                                                                                                                                                                                                                                                                                                                                                                              |
+| backupDaemon.storage                                          | string  | no        | 1Gi                                                                           | The disk size of the attached volume in Gi.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | backupDaemon.storageClass                                     | string  | yes       | "null"                                                                        | The class of storage which defaults to null. The Kubernetes cluster picks the default.                                                                                                                                                                                                                                                                                                                                                                        |
 | backupDaemon.persistentVolume                                 | string  | yes       | "null"                                                                        | The predefined Persistent Volume for the Kafka Backup Daemon. If `backupDaemon.storageClass` and `backupDaemon.persistentVolume` parameters are not specified the Kafka Backup Daemon is deployed with `emptyDir`.                                                                                                                                                                                                                                            |
 | backupDaemon.username                                         | string  | no        | ""                                                                            | The username of the Kafka Backup Daemon API user. This parameter enables Kafka Backup Daemon authentication. If the parameter value is empty, Kafka Backup Daemon is deployed with disabled authentication. The password for this user is `backupDaemon.password`.                                                                                                                                                                                            |
@@ -2265,6 +2289,12 @@ check `Release Notes` and `Breaking Changes` sections for `0.2.0` and `0.3.0` ve
 
 **Important**: You must migrate Kafka to Kraft mode before upgrading to 4.x versions, please refer to our migration [guide](kraft-migration.md)
 
+## PVC Resize Guard
+
+This release adds the `pvc-changed-by-job-from` annotation check for PVCs changed by the PVC resize job. Deploy the Kafka operator and the `kafka-service` Helm chart together.
+
+Clusters whose PVCs do not have the `pvc-changed-by-job-from` annotation are unchanged: clean installs, regular updates, and regular volume expansion work as before. After a rollback, PVCs that already lost the annotation stay without it.
+
 ## Scale-In Cluster
 
 Kafka does not support reducing the number of nodes without additional manipulations to move data replicas from nodes being removed,
@@ -2277,6 +2307,49 @@ In case it happened and data was lost, please refer to
 
 Kafka supports rolling upgrade feature with near-zero downtime.
 It can be enabled with `kafka.rollingUpdate: true`, by default it is enabled.
+
+## PVC Resize
+
+The storage size of Kafka broker PVCs, the KRaft migration-controller PVC, and the Backup Daemon PVC can be changed without
+losing data. Perform all three steps of the procedure:
+
+1. Run the PVC resize job for the namespace. It replaces each matched PVC with a new PVC of the same name and the target
+   size, copies the data from the old volume to the new one, and creates the new PVC with the original name.
+2. Update the deploy parameters to the new size:
+   * `kafka.storage.size` (Kafka CR `spec.storage.size`) for broker PVCs `pvc-<name>-<broker-id>`;
+   * `kafka.migrationController.storage.size` (Kafka CR `spec.migrationController.storage.size`) for `pvc-<name>-kraft-controller`;
+   * `backupDaemon.storage` for the Backup Daemon PVC `data-<name>-backup-daemon`.
+3. Start the rolling update (or the deployment job) with the updated parameters.
+
+After a successful resize, the job sets the `pvc-changed-by-job-from` annotation with the size before the resize on each
+resized PVC. While the annotation is present, the Kafka operator rejects a reconcile if the deploy size differs from the
+actual PVC storage request, and the `kafka-service` Helm chart rejects an upgrade if `backupDaemon.storage` differs from
+the Backup Daemon PVC request. Set the deploy parameters to the same size as the PVC storage request, using Gi notation
+(for example, `2Gi`). The `kafka-service` chart compares `backupDaemon.storage` with the PVC storage request as a string,
+so the notation must match the PVC storage request.
+
+If the deploy size is still the old one, the Kafka operator fails the reconcile with:
+
+```text
+PVC <name> size after resize job is <Y> but deploy parameter is <X>
+```
+
+and the `kafka-service` Helm upgrade fails before applying the release with:
+
+```text
+PVC data-<name>-backup-daemon size after resize job is <Y> but backupDaemon.storage is <X>
+```
+
+To recover, set the deploy parameter to the actual PVC size and redeploy. After the matching PVC update, the Kafka
+operator removes the annotation from the Kafka PVCs, and the Backup Daemon reconciler removes it from the Backup Daemon PVC.
+
+**Note**: The `kafka-service` chart reads the Backup Daemon PVC from the cluster with Helm `lookup` during
+`helm install` / `helm upgrade`. During offline rendering (`helm template`, GitOps renderers without cluster access while
+rendering) the lookup returns nothing and this Helm check is skipped, so verify that `backupDaemon.storage` matches the PVC
+size before such a deployment.
+
+See [Kafka Reconcile Fails After PVC Resize Job](troubleshooting.md#kafka-reconcile-fails-after-pvc-resize-job) and
+[Kafka Service Upgrade Fails After PVC Resize Job](troubleshooting.md#kafka-service-upgrade-fails-after-pvc-resize-job).
 
 ## Secured Kafka Mirror Maker Credentials Migration
 
@@ -2354,13 +2427,13 @@ manually as follows:
 * For OpenShift execute the following command:
 
   ```sh
-  oc delete crd kafkaservices.qubership.com
+  oc delete crd kafkaservices.netcracker.com
   ```
 
 * For Kubernetes execute the following command:
 
   ```sh
-  kubectl delete crd kafkaservices.qubership.com
+  kubectl delete crd kafkaservices.netcracker.com
   ```
 
 **Important**: Kafka service versions until **2.6.1-3.10** have a bug with Persistent Volume Claims creation.
@@ -2459,9 +2532,9 @@ Apply the old CRD version without `validation` section:
 apiVersion: apiextensions.k8s.io/v1beta1
 kind: CustomResourceDefinition
 metadata:
-  name: kafkaservices.qubership.com
+  name: kafkaservices.netcracker.com
 spec:
-  group: qubership.com
+  group: netcracker.com
   names:
     kind: KafkaService
     listKind: KafkaServiceList
@@ -2938,12 +3011,12 @@ resource and analyze them.
 For example:
 
 ```bash
-kubect get kafkaservices.qubership.com -o yaml
+kubect get kafkaservices.netcracker.com -o yaml
 ```
 
 You can also increase the pod readiness timeout `global.podReadinessTimeout: 600` and try to run the job again.
 
-## Deploy job failed with unknown fields in kafkaservices.qubership.com
+## Deploy job failed with unknown fields in kafkaservices.netcracker.com
 
 It can be an issue with CRD changes. Refer to [CRD Upgrade](#crd-upgrade) for details.
 

@@ -51,7 +51,7 @@ Find Out Leader Among Brokers
     [Arguments]  ${broker_envs}  ${topic_name}
     ${leader}=  Find Out Leader Broker  ${admin}  ${broker_envs}  ${topic_name}
     Should Not Be Empty  ${leader}
-    [Return]  ${leader}
+    RETURN  ${leader}
 
 Delete Topics
     Delete Topic By Pattern  ${admin}  ${ZOOKEEPER_SHUTDOWN_TOPIC_NAME_PATTERN}

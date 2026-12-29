@@ -51,7 +51,7 @@ Cleanup ACL And Topics
 
 Register New Client
     ${client}=  Register Client  ${CLIENT_NAME}  ${ROLE}
-    [Return]  ${client['client_id']}  ${client['client_secret']}
+    RETURN  ${client['client_id']}  ${client['client_secret']}
 
 Check ACL
     [Arguments]  ${acl_list}  ${operation}  ${type}
@@ -90,34 +90,32 @@ Delete Topics
 
 Backup ACL
     ${data}=  Set Variable  {"mode":"acl"}
-    ${response}=  Post Request  backup_daemon_session  /backup  data=${data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /backup  data=${data}  headers=${headers}
     Check Backup Status  ${response}
-    [Return]  ${response.content}
+    RETURN  ${response.content}
 
 Check Backup Status
     [Arguments]  ${backup_response}
-    Should Be Equal As Strings  ${backup_response.status_code}  200
     Sleep  ${BACKUP_RESTORE_TIMEOUT}
-    ${response}=  Get Request  backup_daemon_session  /listbackups/${backup_response.content}
+    ${response}=  GET On Session  backup_daemon_session  /listbackups/${backup_response.content}
     ${content}=  Convert Json ${response.content} To Type
     Should Be Equal As Strings  ${content['failed']}  False
 
 Granular Restore With ACL
     [Arguments]  ${backup_id}
     ${restore_data}=  Set Variable  {"vault":"${backup_id}", "mode":"acl", "dbs":["${KAFKA_BACKUP_ACL_TOPIC}","${KAFKA_BACKUP_ACL_TOPIC}-2"]}
-    ${response}=  Post Request  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
+    ${response}=  POST On Session  backup_daemon_session  /restore  data=${restore_data}  headers=${headers}
     Check Restore Status  ${response}
 
 Check Restore Status
     [Arguments]  ${restore_response}
-    Should Be Equal As Strings  ${restore_response.status_code}  200
     Sleep  ${BACKUP_RESTORE_TIMEOUT}
-    ${response}=  Get Request  backup_daemon_session  /jobstatus/${restore_response.content}
+    ${response}=  GET On Session  backup_daemon_session  /jobstatus/${restore_response.content}
     Should Contain  str(${response.content})  Successful
 
 Convert Json ${json} To Type
     ${json_dictionary}=  Evaluate  json.loads('''${json}''')  json
-    [Return]  ${json_dictionary}
+    RETURN  ${json_dictionary}
 
 Check All ACL For Topics
     ${acl_list}=  Get Acls  ${admin}  ${KAFKA_BACKUP_ACL_TOPIC}

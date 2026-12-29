@@ -1,0 +1,89 @@
+global:
+  tls:
+    enabled: true
+  disasterRecovery:
+    httpAuth:
+      enabled: true
+    mode: active
+    region: region-1
+    serviceExport:
+      enabled: true
+    mirrorMakerReplication:
+      enabled: true
+  secrets:
+    kafka:
+      adminUsername: admin
+      adminPassword: admin
+      clientUsername: client
+      clientPassword: client
+    cruiseControl:
+      adminUsername: admin
+      adminPassword: admin
+operator:
+  kmmConfiguratorEnabled: true
+  akhqConfigurator:
+    enabled: true
+    watchNamespace: example-namespace
+  kafkaUserConfigurator:
+    enabled: true
+    watchNamespace: example-namespace
+kafka:
+  getRacksFromNodeLabels: true
+monitoring:
+  lagExporter:
+    enabled: true
+akhq:
+  ingress:
+    host: akhq.example.com
+  ldap:
+    enabled: true
+    server:
+      context:
+        server: ldap://ldap.example.com:389
+        managerDn: cn=admin,dc=example,dc=com
+        managerPassword: example-password
+      search:
+        base: ou=users,dc=example,dc=com
+        filter: uid={0}
+    usersconfig:
+      groups:
+        - name: kafka-admins
+          groups:
+            - admin
+      users:
+        - username: akhq-admin
+          groups:
+            - admin
+  schemaRegistryUrl: http://schema-registry.example.com
+mirrorMaker:
+  install: true
+  regionName: dc1
+  clusters:
+    - name: dc1
+      bootstrapServers: kafka.dc1.example.com:9092
+    - name: dc2
+      bootstrapServers: kafka.dc2.example.com:9092
+mirrorMakerMonitoring:
+  install: true
+integrationTests:
+  install: true
+  atpReport:
+    enabled: true
+backupDaemon:
+  install: true
+  storageClass: standard
+  s3:
+    enabled: true
+    sslCert: ZHVtbXk=
+    url: https://s3.example.com
+    bucket: example-bucket
+  s3Aliases:
+    - name: default
+cruiseControl:
+  install: true
+  capacity:
+    diskSpace: "1024"
+  ingress:
+    host: cruise-control.example.com
+PAAS_PLATFORM: KUBERNETES
+GATEWAY_SYSTEM_TYPE: legacy-ingress,gateway-api-default

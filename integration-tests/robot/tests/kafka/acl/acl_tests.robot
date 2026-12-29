@@ -45,7 +45,7 @@ Check Consumed Message
 
 Register New Client
     ${client}=  Register Client  ${CLIENT_NAME}  ${ROLE}
-    [Return]  ${client['client_id']}  ${client['client_secret']}
+    RETURN  ${client['client_id']}  ${client['client_secret']}
 
 Check ACL
     [Arguments]  ${acl_list}  ${operation}  ${type}

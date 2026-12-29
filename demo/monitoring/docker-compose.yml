@@ -61,13 +61,8 @@ services:
       - kafka-1
       - kafka-2
       - kafka-3
-      - influxdb
     environment:
       - OS_PROJECT=kafka-service
-      - SM_DB_HOST=http://influxdb:8086
-      - SM_DB_NAME=monitoring
-      - SM_DB_USERNAME=influx
-      - SM_DB_PASSWORD=influx
       - KAFKA_MONITORING_INTERVAL=10s
       - KAFKA_EXEC_PLUGIN_TIMEOUT=10s
       - KAFKA_SERVICE_NAME=kafka
@@ -76,40 +71,32 @@ services:
       - PROMETHEUS_ADDRESSES=172.17.0.1:18080,172.17.0.1:28080,172.17.0.1:38080
     volumes:
       - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf
-  influxdb:
-    image: influxdb:1.8.9
+  prometheus:
+    image: prom/prometheus:latest
     ports:
-      - 8086:8086
-    environment:
-      - INFLUXDB_ADMIN_USER=influx
-      - INFLUXDB_ADMIN_PASSWORD=influx
-      - INFLUXDB_HTTP_ENABLED=true
-      - INFLUXDB_HTTP_AUTH_ENABLED=false
-      - INFLUXDB_DB=monitoring
-#  prometheus:
-#    image: prom/prometheus:latest
-#    ports:
-#      - 9090:9090
-#    links:
-#      - kafka-1
-#      - kafka-2
-#      - kafka-3
-#      - kafka-monitoring
-#    command:
-#      - '--web.console.templates=/etc/prometheus/consoles'
-#      - '--web.console.libraries=/etc/prometheus/console_libraries'
-#      - '--config.file=/etc/prometheus/prometheus.yml'
-#      - '--storage.tsdb.path=/prometheus'
-#      - '--storage.tsdb.retention.time=24h'
-#      - '--web.enable-lifecycle'
-#      - '--storage.tsdb.no-lockfile'
-#      - '--web.route-prefix=/'
-#    volumes:
-#      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - 9090:9090
+    links:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+      - kafka-monitoring
+    command:
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=24h'
+      - '--web.enable-lifecycle'
+      - '--storage.tsdb.no-lockfile'
+      - '--web.route-prefix=/'
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
   grafana:
     image: grafana/grafana:7.3.6
     ports:
       - 3000:3000
+    links:
+      - prometheus
     user: "0"
     environment:
       - GF_INSTALL_PLUGINS=agenty-flowcharting-panel,flant-statusmap-panel,natel-discrete-panel

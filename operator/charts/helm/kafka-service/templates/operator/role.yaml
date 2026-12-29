@@ -11,8 +11,6 @@ rules:
     resources:
       - deployments
       - replicasets
-      - statefulsets
-      - daemonsets
     verbs:
       - get
       - create
@@ -52,7 +50,10 @@ rules:
       - {{ .Values.operator.secondaryApiGroup }}
       {{- end }}
     resources:
-      - '*'
+      - kafkaservices
+      - kafkausers
+      - kmmconfigs
+      - akhqconfigs
     verbs:
       - get
       - list
@@ -61,4 +62,30 @@ rules:
       - update
       - patch
       - delete
+  - apiGroups:
+      - {{ .Values.operator.apiGroup }}
+      {{- if .Values.operator.secondaryApiGroup }}
+      - {{ .Values.operator.secondaryApiGroup }}
+      {{- end }}
+    resources:
+      - kafkaservices/status
+      - kafkausers/status
+      - kmmconfigs/status
+      - akhqconfigs/status
+    verbs:
+      - get
+      - update
+      - patch
+  - apiGroups:
+      - {{ .Values.operator.apiGroup }}
+      {{- if .Values.operator.secondaryApiGroup }}
+      - {{ .Values.operator.secondaryApiGroup }}
+      {{- end }}
+    resources:
+      - kafkaservices/finalizers
+      - kafkausers/finalizers
+      - kmmconfigs/finalizers
+      - akhqconfigs/finalizers
+    verbs:
+      - update
 {{- end }}

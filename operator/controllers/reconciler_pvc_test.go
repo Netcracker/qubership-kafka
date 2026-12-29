@@ -61,6 +61,9 @@ func TestCheckPvcResizeJob(t *testing.T) {
 	if err := r.CheckPvcResizeJob(pvc.Namespace, "missing", "1Gi"); err != nil {
 		t.Fatal(err)
 	}
+	if err := r.CheckPvcResizeJob(pvc.Namespace, pvc.Name, "not-a-size"); err == nil || !strings.Contains(err.Error(), "invalid") {
+		t.Fatalf("expected invalid deploy size error, got %v", err)
+	}
 }
 
 func TestUpdatePersistentVolumeClaimRemovesJobAnnotation(t *testing.T) {
