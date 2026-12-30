@@ -59,8 +59,9 @@ ARG MAVEN_REPO_URL
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_DATA_DIRS=/var/opt/kafka/data \
     KAFKA_LOG_DIRS=/opt/kafka/logs \
-    KMM_WORK=/tmp/mm \
-    KAFKA_PLUGINS_DIR=${KAFKA_HOME}/plugins
+    KMM_WORK=/tmp/mm
+
+ENV KAFKA_PLUGINS_DIR=${KAFKA_HOME}/plugins
 
 RUN set -eu; \
     if [ -n "$APK_REPO" ]; then \
