@@ -62,7 +62,7 @@ concurrency:
 
 jobs:
   prechecks:
-    uses: Netcracker/platform-ci-toolkit/.github/workflows/prechecks.yml@a2a24e3418d56563dc1b4e513ff7ea46c7561746
+    uses: Netcracker/platform-ci-toolkit/.github/workflows/prechecks.yml@a7f13782f5f55afc028da45e0404d8289023d4c3 # 0.5.0
     permissions:
       contents: read
     with:
@@ -72,7 +72,7 @@ jobs:
 
   multiplatform_build:
     needs: prechecks
-    uses: Netcracker/platform-ci-toolkit/.github/workflows/docker-buildx.yml@40c375509fafff2bf1e95d551096d0d0e8701868
+    uses: Netcracker/platform-ci-toolkit/.github/workflows/docker-buildx.yml@a7f13782f5f55afc028da45e0404d8289023d4c3 # 0.5.0
     permissions:
       contents: read
       packages: write
