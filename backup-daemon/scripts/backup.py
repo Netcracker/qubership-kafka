@@ -22,8 +22,17 @@ import os
 import re
 import sys
 
-from kafka.admin import KafkaAdminClient, ConfigResource, ConfigResourceType, ACLFilter, ACLPermissionType, \
-    ACLOperation, ResourcePatternFilter, ResourceType, ACLResourcePatternType
+from kafka.admin import (
+    ACLFilter,
+    ACLOperation,
+    ACLPermissionType,
+    ACLResourcePatternType,
+    ConfigResource,
+    ConfigResourceType,
+    KafkaAdminClient,
+    ResourcePatternFilter,
+    ResourceType,
+)
 
 REQUEST_HEADERS = {
     'Accept': 'application/json',
@@ -44,7 +53,7 @@ logging.basicConfig(level=loggingLevel,
 def get_env_or_file(name: str):
     default_file_path = os.path.join(SECRETS_DIR, name)
     if os.path.isfile(default_file_path):
-        with open(default_file_path, "r", encoding="utf-8") as secret_file:
+        with open(default_file_path, encoding="utf-8") as secret_file:
             return secret_file.read().strip()
     return os.getenv(name)
 
@@ -88,7 +97,7 @@ class Backup:
 
     def backup(self, topics=None, topic_regex=None):
 
-        logging.info(f'Start topics backup')
+        logging.info('Start topics backup')
 
         folder = f'{self._folder}'
         if not os.path.exists(folder):

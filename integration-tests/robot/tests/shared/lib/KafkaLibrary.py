@@ -15,15 +15,31 @@
 import os
 import re
 import time
+import traceback
 
 import requests
-import traceback
 from kafka import KafkaConsumer, KafkaProducer
-from kafka.admin import (NewTopic, NewPartitions, KafkaAdminClient, ACL, ACLFilter, ResourceType,
-                         ACLOperation, ACLPermissionType, ResourcePattern, ConfigResource, ConfigResourceType)
+from kafka.admin import (
+    ACL,
+    ACLFilter,
+    ACLOperation,
+    ACLPermissionType,
+    ConfigResource,
+    ConfigResourceType,
+    KafkaAdminClient,
+    NewPartitions,
+    NewTopic,
+    ResourcePattern,
+    ResourceType,
+)
+from kafka.errors import (
+    KafkaConnectionError,
+    KafkaTimeoutError,
+    NodeNotReadyError,
+    NotControllerError,
+    UnknownTopicOrPartitionError,
+)
 from kafka.net.sasl.oauth import AbstractTokenProvider
-from kafka.errors import (UnknownTopicOrPartitionError, KafkaConnectionError,
-                          NodeNotReadyError, NotControllerError, KafkaTimeoutError)
 from robot.api import logger
 from robot.libraries.BuiltIn import BuiltIn
 
@@ -49,7 +65,7 @@ def _str2bool(v: str) -> bool:
     return v.lower() in ("yes", "true", "t", "1")
 
 
-class KafkaLibrary(object):
+class KafkaLibrary:
     """
     Kafka testing library for Robot Framework.
     """
@@ -259,7 +275,8 @@ class KafkaLibrary(object):
                 record_metadata = future.get(timeout=10)
                 producer.flush(timeout=10)
                 self.builtin.log(
-                    f"Produced to {record_metadata.topic} partition {record_metadata.partition} offset {record_metadata.offset}",
+                    f"Produced to {record_metadata.topic} partition {record_metadata.partition} "
+                    f"offset {record_metadata.offset}",
                     "INFO"
                 )
                 return
@@ -513,7 +530,8 @@ class KafkaLibrary(object):
              _brokers_ (dict) - dictionary of available broker name and its environment variables;\n
              _topic_name_ (str) - name of topic;\n
         *Example:*\n
-            | Find Out Leader Broker | {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'}, 'kafka-3': {'BROKER_ID': '3'}} | kafka-topic-tests |
+            | Find Out Leader Broker | {'kafka-1': {'BROKER_ID': '1'}, 'kafka-2': {'BROKER_ID': '2'},
+            | 'kafka-3': {'BROKER_ID': '3'}} | kafka-topic-tests |
         """
         topic_info = self.get_topic_info(admin, topic_name)
         leader_broker_id = topic_info[0]['partitions'][0]['leader_id']
@@ -554,7 +572,7 @@ class KafkaLibrary(object):
             oauth_producer = KafkaProducer(**configs)
             logger.debug("Kafka Oauth producer is created.")
         except Exception as e:
-            self.builtin.fail('Exception while connecting Kafka: {}'.format(e))
+            self.builtin.fail(f'Exception while connecting Kafka: {e}')
         return oauth_producer
 
     def create_kafka_oauth_consumer(self, topic_name, token_endpoint, client_id, client_secret, group_id=None):
@@ -572,7 +590,7 @@ class KafkaLibrary(object):
             oauth_consumer = KafkaConsumer(topic_name, **configs)
             logger.debug("Kafka Oauth consumer is created.")
         except Exception as e:
-            self.builtin.fail('Exception while connecting Kafka: {}'.format(e))
+            self.builtin.fail(f'Exception while connecting Kafka: {e}')
         return oauth_consumer
 
     def __resolve_resource_type(self, resource_type):
@@ -599,7 +617,7 @@ class KafkaLibrary(object):
             admin.create_acls([acl])
             logger.debug(f'ACL {[acl]} was successfully created.')
         except Exception as e:
-            self.builtin.fail('Failed to create ACL: {}'.format(e))
+            self.builtin.fail(f'Failed to create ACL: {e}')
 
     def get_acls(self, admin, topic_name, host='*', resource_type='topic'):
         resource_type = self.__resolve_resource_type(resource_type)
@@ -628,7 +646,7 @@ class KafkaLibrary(object):
             admin.delete_acls([acl_filter])
             logger.debug('ACL was deleted')
         except Exception as e:
-            self.builtin.fail('Failed to delete ACL: {}'.format(e))
+            self.builtin.fail(f'Failed to delete ACL: {e}')
 
     def get_topic_configs(self, admin, topic):
         """Describes the configs of a topic.
@@ -684,6 +702,7 @@ class KafkaLibrary(object):
 
         brokers = {}
         # describe_configs returns {resource_type: {resource_name: {config_name: config_data}}}
-        for broker_id, entries in self.__execute_with_retry(_describe, 'describe broker configs').get('broker', {}).items():
+        result = self.__execute_with_retry(_describe, 'describe broker configs')
+        for broker_id, entries in result.get('broker', {}).items():
             brokers[broker_id] = {name: entry.get('value') for name, entry in entries.items()}
         return brokers
