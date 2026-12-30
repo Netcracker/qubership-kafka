@@ -82,11 +82,11 @@ Check Restore Status V2
 
 Delete Backup V2
     [Arguments]  ${backup_id}  ${blob_path}=${BACKUP_BLOB_PATH}
-    DELETE On Session  backup_daemon_v2_session  /api/v1/backup/${backup_id}?blobPath=${blob_path}
+    DELETE On Session  backup_daemon_v2_session  /api/v1/backup/${backup_id}  params=blobPath=${blob_path}
 
 Delete Restore V2 If Exists
     [Arguments]  ${restore_id}  ${blob_path}=${BACKUP_BLOB_PATH}
-    Run Keyword If  "${restore_id}" != "${None}"  Run Keyword And Ignore Error  DELETE On Session  backup_daemon_v2_session  /api/v1/restore/${restore_id}?blobPath=${blob_path}  expected_status=any
+    Run Keyword If  "${restore_id}" != "${None}"  Run Keyword And Ignore Error  DELETE On Session  backup_daemon_v2_session  /api/v1/restore/${restore_id}  params=blobPath=${blob_path}  expected_status=any
 
 Delete Backup V2 If Exists
     [Arguments]  ${backup_id}  ${blob_path}=${BACKUP_BLOB_PATH}
