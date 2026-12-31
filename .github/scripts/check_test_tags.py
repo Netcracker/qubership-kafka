@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: UP031
 """Verify test tagging per integration-tests/CONVENTIONS.md (needs: pip install robotframework).
 
 Checks that every suite's Metadata Capability and every test's spec: tag refer to an existing spec,

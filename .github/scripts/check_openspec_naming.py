@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: UP031
 """Check OpenSpec naming conventions.
 
 Errors (exit code 1):
