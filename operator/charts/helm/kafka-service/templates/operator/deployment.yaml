@@ -32,8 +32,11 @@ spec:
         app.kubernetes.io/technology: "go"
     spec:
       serviceAccountName: {{ template "kafka.serviceAccount" . }}
-      {{- if and .Values.global.tls.enabled (or .Values.global.disasterRecovery.tls.enabled .Values.backupDaemon.tls.enabled) }}
       volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 10Mi
+      {{- if and .Values.global.tls.enabled (or .Values.global.disasterRecovery.tls.enabled .Values.backupDaemon.tls.enabled) }}
       {{- if and (eq (include "disasterRecovery.enableTls" .) "true") (eq (include "kafka-service.enableDisasterRecovery" .) "true") }}
       - name: drd-ssl-certs
         secret:
@@ -53,8 +56,10 @@ spec:
           command:
             - /manager
           imagePullPolicy: Always
-          {{- if and .Values.global.tls.enabled .Values.backupDaemon.install .Values.backupDaemon.tls.enabled }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          {{- if and .Values.global.tls.enabled .Values.backupDaemon.install .Values.backupDaemon.tls.enabled }}
             - name: backup-daemon-ssl-certs
               mountPath: /backupTLS
           {{- end }}
