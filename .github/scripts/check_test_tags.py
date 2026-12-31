@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: UP031
 """Verify test tagging per integration-tests/CONVENTIONS.md (needs: pip install robotframework).
 
 Checks that every suite's Metadata Capability and every test's spec: tag refer to an existing spec,
@@ -6,12 +7,20 @@ requirement and scenario in openspec/specs/ or in a delta spec of an active chan
 
 Usage: python3 .github/scripts/check_test_tags.py
 """
+import glob
 import os
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-import glob, os, re, sys
+import re
+import sys
+
 from robot.api import TestSuiteBuilder
 
-files = sorted(f.replace(chr(92), '/') for f in glob.glob('integration-tests/robot/tests/**/*.robot', recursive=True) if '/tests/shared/' not in f.replace(chr(92), '/'))
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+
+files = sorted(
+    f.replace(chr(92), '/')
+    for f in glob.glob('integration-tests/robot/tests/**/*.robot', recursive=True)
+    if '/tests/shared/' not in f.replace(chr(92), '/')
+)
 cfg = open('openspec/config.yaml', encoding='utf-8').read()
 domains = set(re.findall(r'^  - ([a-z-]+):', cfg, re.M))
 errors = []

@@ -224,7 +224,7 @@ project(':cruise-control-core') {
             // Netty. tcnative uses its own version line and is not a 4.1.x artifact.
             if (details.requested.group == "io.netty"
                     && !details.requested.name.startsWith("netty-tcnative")) {
-                details.useVersion("4.1.138.Final")
+                details.useVersion("4.1.142.Final")
                 details.because("Fix CVE")
             }
 
@@ -251,7 +251,7 @@ project(':cruise-control-core') {
 
             if (details.requested.group == "com.fasterxml.jackson.core"
                     && details.requested.name == "jackson-core") {
-                details.useVersion("2.21.7")
+                details.useVersion("2.21.10")
                 details.because("Fix CVE")
             }
 
@@ -375,7 +375,7 @@ project(':cruise-control') {
       resolutionStrategy.eachDependency { details ->
         if (details.requested.group == "io.netty"
                 && !details.requested.name.startsWith("netty-tcnative")) {
-          details.useVersion("4.1.138.Final")
+          details.useVersion("4.1.142.Final")
         }
         if (details.requested.group == "org.eclipse.jetty" && details.requested.name.startsWith("jetty-")) {
           details.useVersion("9.4.58.v20250814")
@@ -402,7 +402,7 @@ project(':cruise-control') {
           details.useVersion("1.8.1")
         }
         if (details.requested.group == "com.fasterxml.jackson.core" && details.requested.name == "jackson-core") {
-          details.useVersion("2.21.7")
+          details.useVersion("2.21.10")
         }
       }
     }
@@ -431,7 +431,7 @@ project(':cruise-control') {
     implementation 'io.github.classgraph:classgraph:4.8.196'
     implementation 'com.google.code.findbugs:jsr305:3.0.2'
     // Temporary pin for vulnerability
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.13'
     api "io.vertx:vertx-web-openapi:${vertxVersion}"
     api "io.vertx:vertx-core:${vertxVersion}"
     api "io.vertx:vertx-web:${vertxVersion}"
@@ -593,7 +593,7 @@ project(':cruise-control-metrics-reporter') {
     implementation "org.apache.kafka:kafka-clients:$kafkaVersion"
     implementation 'com.google.code.findbugs:jsr305:3.0.2'
     // Temporary pin for vulnerability
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.11'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.13'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.bouncycastle:bcpkix-jdk15on:1.70'

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: UP031
 """Generate an HTML report of how integration tests cover the OpenSpec capabilities
 (needs: pip install robotframework).
 
