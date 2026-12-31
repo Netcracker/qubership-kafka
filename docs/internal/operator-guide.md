@@ -144,12 +144,12 @@ _kubectl_:
 To run `golangci-lint` linter locally, you need to install it on your computer with the following command:
 
 ```sh
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@<version>
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<version>
 ```
 
-where `<version>` is `golangci-lint` version. For example, `v1.50.1`.
+Use a v2 release for `<version>`.
 
-Make changes to the file with `golangci-lint` configuration (`.golangci.yml`) if it is necessary.
+Update the [golangci-lint configuration](../../.ci/linters/.golangci.yml) when needed.
 Then go to the folder that contains main module and run linter:
 
 ```sh
@@ -157,7 +157,7 @@ cd operator
 ```
 
 ```sh
-golangci-lint run ./... -v
+golangci-lint run --config ../.ci/linters/.golangci.yml ./... -v
 ```
 
 More information about `golangci-lint` linter you can find in [official documentation](https://golangci-lint.run/).
