@@ -22,8 +22,17 @@ import os
 import re
 import sys
 
-from kafka.admin import KafkaAdminClient, ConfigResource, ConfigResourceType, ACLFilter, ACLPermissionType, \
-    ACLOperation, ResourcePatternFilter, ResourceType, ACLResourcePatternType
+from kafka.admin import (
+    ACLFilter,
+    ACLOperation,
+    ACLPermissionType,
+    ACLResourcePatternType,
+    ConfigResource,
+    ConfigResourceType,
+    KafkaAdminClient,
+    ResourcePatternFilter,
+    ResourceType,
+)
 
 REQUEST_HEADERS = {
     'Accept': 'application/json',
@@ -44,7 +53,7 @@ logging.basicConfig(level=loggingLevel,
 def get_env_or_file(name: str):
     default_file_path = os.path.join(SECRETS_DIR, name)
     if os.path.isfile(default_file_path):
-        with open(default_file_path, "r", encoding="utf-8") as secret_file:
+        with open(default_file_path, encoding="utf-8") as secret_file:
             return secret_file.read().strip()
     return os.getenv(name)
 
@@ -88,7 +97,7 @@ class Backup:
 
     def backup(self, topics=None, topic_regex=None):
 
-        logging.info(f'Start topics backup')
+        logging.info('Start topics backup')
 
         folder = f'{self._folder}'
         if not os.path.exists(folder):
@@ -103,17 +112,20 @@ class Backup:
                 topics = [s for s in topics if pattern.match(s)]
 
         for topic in topics:
+            # kafka-python 3.0 describe_configs returns
+            # {resource_type: {resource_name: {config_name: config_data}}}
             configs = cli.describe_configs(config_resources=[ConfigResource(ConfigResourceType.TOPIC, topic)])
-            config_list = configs[0].resources[0][4]
+            config_list = configs.get('topic', {}).get(topic, {})
             if len(config_list) == 0:
                 logging.error(f"Specified Kafka topic '{topic}' not found.")
                 sys.exit(1)
             conf = {}
-            for c in config_list:
-                conf[c[0]] = c[1]
+            for name, data in config_list.items():
+                conf[name] = data.get('value')
             topic_config = cli.describe_topics([topic])[0]
             num = len(topic_config['partitions'])
-            rf = len(topic_config['partitions'][0]['replicas'])
+            # kafka-python 3.0 names the list of brokers hosting a partition replica_nodes
+            rf = len(topic_config['partitions'][0]['replica_nodes'])
             config = {'name': topic, 'num_partitions': num, 'replication_factor': rf, 'topic_configs': conf}
             snapshot['topics'].append(config)
 
