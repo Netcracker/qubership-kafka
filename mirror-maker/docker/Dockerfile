@@ -13,7 +13,7 @@
 ARG APK_REPO=""
 ARG MAVEN_REPO_URL=https://repo1.maven.org/maven2
 
-FROM amazoncorretto:17.0.21-alpine3.24@sha256:45f029c659c0205534dee537231ba394daaea0b14ecbad59b55af9135a2c5211 AS builder
+FROM amazoncorretto:25.0.5-alpine3.24@sha256:1124f698f69d2185828dbd1a1ebeb9aee21884ac64bed7af3deeafd20b21a9dc AS builder
 
 ARG APK_REPO
 ARG MAVEN_REPO_URL
@@ -59,8 +59,9 @@ ARG MAVEN_REPO_URL
 ENV KAFKA_HOME=/opt/kafka \
     KAFKA_DATA_DIRS=/var/opt/kafka/data \
     KAFKA_LOG_DIRS=/opt/kafka/logs \
-    KMM_WORK=/tmp/mm \
-    KAFKA_PLUGINS_DIR=${KAFKA_HOME}/plugins
+    KMM_WORK=/tmp/mm
+
+ENV KAFKA_PLUGINS_DIR=${KAFKA_HOME}/plugins
 
 RUN set -eu; \
     if [ -n "$APK_REPO" ]; then \
