@@ -56,7 +56,7 @@ jobs:
           echo "**Debug**: $DEBUG"
 
       - name: "Run Container Package Cleanup Action"
-        uses: netcracker/qubership-workflow-hub/actions/container-package-cleanup@396774180000abdb825cbf150b56cc59c6913db8 #v2.0.5
+        uses: netcracker/qubership-workflow-hub/actions/container-package-cleanup@bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c # v3.1.0
         with:
           threshold-days: ${{ env.THRESHOLD_DAYS }}
           included-tags: ${{ env.INCLUDED_TAGS }}
