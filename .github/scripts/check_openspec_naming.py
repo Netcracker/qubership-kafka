@@ -68,12 +68,14 @@ def check_capability(path, where):
         errors.append(f"{where}: capability '{name}' must not end with a version")
     banned = sorted(BANNED_IN_CAPABILITY.intersection(words))
     if banned:
-        errors.append(f"{where}: capability '{name}' contains {', '.join(banned)}; name the behaviour, not the implementation or the change")
+        errors.append(f"{where}: capability '{name}' contains {', '.join(banned)}; "
+                      "name the behaviour, not the implementation or the change")
     if len(words) > 3:
         warnings.append(f"{where}: capability '{name}' is longer than 3 words")
     for component in COMPONENTS:
         if name.startswith(component + "-"):
-            warnings.append(f"{where}: capability '{name}' starts with component '{component}'; fine only if no other component has this behaviour")
+            warnings.append(f"{where}: capability '{name}' starts with component '{component}'; "
+                            "fine only if no other component has this behaviour")
 
 
 def check_spec_file(spec, where):
@@ -99,7 +101,8 @@ def check_spec_file(spec, where):
             name = scen.group(1)
             key = slug(name)
             if key in scenarios:
-                errors.append(f"{where}: scenario '{name}' in requirement '{current}' duplicates '{scenarios[key]}' (same slug '{key}')")
+                errors.append(f"{where}: scenario '{name}' in requirement '{current}' "
+                              f"duplicates '{scenarios[key]}' (same slug '{key}')")
             scenarios[key] = name
             if len(name.split()) > 12:
                 warnings.append(f"{where}: scenario '{name}' is longer than 12 words")
@@ -109,7 +112,9 @@ root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 config_text = (root / "openspec" / "config.yaml").read_text(encoding="utf-8")
 DOMAINS = read_list(config_text, "Domains:", r"^- ([a-z][a-z0-9-]*): ")
 agents = root / "AGENTS.md"
-COMPONENTS = read_list(agents.read_text(encoding="utf-8"), "## Components", r"^- `([a-z][a-z0-9-]*)`: ") if agents.exists() else []
+COMPONENTS = []
+if agents.exists():
+    COMPONENTS = read_list(agents.read_text(encoding="utf-8"), "## Components", r"^- `([a-z][a-z0-9-]*)`: ")
 if not DOMAINS:
     sys.exit("openspec/config.yaml: no Domains list found in context")
 
