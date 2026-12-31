@@ -343,6 +343,18 @@ Kafka TLS secret name
 {{- end -}}
 
 {{/*
+Kafka client TLS secret name. Empty unless brokers require client certificates and the kafka chart generates one
+signed by the broker CA, which a self-signed cert-manager Issuer cannot provide.
+*/}}
+{{- define "kafka.clientTlsSecretName" -}}
+  {{- $generated := and (not .Values.global.externalKafka.enabled) .Values.kafka.tls.enabled .Values.global.tls.enabled .Values.kafka.tls.enableTwoWaySsl .Values.global.tls.generateCerts.enabled -}}
+  {{- $sharedCA := or (eq (include "services.certProvider" .) "helm") .Values.global.tls.generateCerts.clusterIssuerName -}}
+  {{- if and $generated $sharedCA -}}
+    {{- printf "%s-client-tls-secret" (include "kafka.name" .) -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*
 Protocol for DRD
 */}}
 {{- define "disasterRecovery.protocol" -}}

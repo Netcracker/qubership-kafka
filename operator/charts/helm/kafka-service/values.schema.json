@@ -35,6 +35,23 @@
       "default": "",
       "description": "Artifact descriptor version which is installed."
     },
+    "maasOperator": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Publish a KafkaInstance for the installed or external Kafka to the MaaS operator.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Publish the KafkaInstance when the KafkaInstance CRD is installed."
+        },
+        "namespace": {
+          "type": "string",
+          "default": "",
+          "description": "MaaS operator namespace. Empty uses the namespace from MAAS_INTERNAL_ADDRESS."
+        }
+      }
+    },
     "nameOverride": {
       "type": ["string", "null"],
       "description": "Override the chart name used in resource names."
@@ -1060,6 +1077,11 @@
               "type": "string",
               "default": "",
               "description": "Secret that contains Kafka TLS certificates."
+            },
+            "enableTwoWaySsl": {
+              "type": "boolean",
+              "default": false,
+              "description": "Whether Kafka brokers require client certificates. Must match the kafka chart value."
             }
           }
         },
